@@ -23,7 +23,8 @@ async function main() {
       if (m.type() === "error") console.log(m.text().slice(0, 240));
     });
     await page.goto(base, { waitUntil: "domcontentloaded", timeout: 90000 });
-    await page.waitForTimeout(2300);
+    await page.getByRole("button", { name: "Decline" }).click();
+    await page.waitForTimeout(1200);
     console.log("Homepage metrics", await page.evaluate(() => window.metrics));
     console.log(
       await page.title(),
@@ -45,10 +46,10 @@ async function main() {
     if (!process.argv.includes("--all")) return;
     await page.getByLabel("Next slide").click();
     await page.waitForTimeout(2700);
-    await page.screenshot({ path: "tmp/3d.jpg" });
+    await page.screenshot({ path: "tmp/takeaway.jpg" });
     await page.getByLabel("Next slide").click();
     await page.waitForTimeout(1800);
-    await page.screenshot({ path: "tmp/globe.jpg" });
+    await page.screenshot({ path: "tmp/coffee.jpg" });
     for (const path of [
       "/",
       "/products",

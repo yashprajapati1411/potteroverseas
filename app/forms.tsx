@@ -2,7 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CheckCircle, Trash2 } from "lucide-react";
-import { units, type Item } from "@/lib/schema";
+import { phonePattern, units, type Item } from "@/lib/catalogue";
 import { useShop, track } from "./shell";
 export function Enquiry({
   type,
@@ -22,7 +22,7 @@ export function Enquiry({
     company: "Company name",
     email: "Business email",
     country: "Country",
-    phone: "Phone",
+    phone: "Contact number",
     whatsapp: "WhatsApp number",
     port: "Destination port",
     terms: "Preferred Incoterms",
@@ -196,12 +196,30 @@ export function Enquiry({
         {Object.entries(fields).map(([k, v], i) => (
           <label key={k} hidden={!basket && i > 5}>
             {v}
-            {i < 4 ? " *" : ""}
+            {i < 5 ? " *" : ""}
             <input
-              required={i < 4}
-              type={k === "date" || k === "email" ? k : "text"}
+              required={i < 5}
+              autoComplete={k === "phone" ? "tel" : undefined}
+              pattern={k === "phone" ? phonePattern : undefined}
+              title={
+                k === "phone"
+                  ? "Enter 7 to 15 digits, including your country code"
+                  : undefined
+              }
+              placeholder={
+                k === "phone" ? "Include your country code" : undefined
+              }
+              maxLength={
+                k === "phone" ? 32 : k === "email" ? 254 : i < 4 ? 250 : 500
+              }
+              type={
+                k === "phone" || k === "whatsapp"
+                  ? "tel"
+                  : k === "date" || k === "email"
+                    ? k
+                    : "text"
+              }
               name={k}
-              maxLength={i < 4 ? 250 : 500}
             />
           </label>
         ))}

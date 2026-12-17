@@ -1,3 +1,12 @@
+import {
+  buyerGuide,
+  guideLink,
+  pageTitles,
+  productTitle,
+  productName,
+  productDescription,
+  productAnswer,
+} from "@/lib/buyer-guide";
 import { site } from "@/lib/db";
 import { links, type Site } from "@/lib/schema";
 import { notFound } from "next/navigation";
@@ -13,20 +22,26 @@ import {
   Book,
   Sustainability,
   CTA,
-  Story,
 } from "../home";
 import { Catalog, Detail } from "../catalog";
 import { Enquiry } from "../forms";
 type Props = {
   params: Promise<{ path?: string[] }>;
-  searchParams: Promise<{ q?: string; request?: string }>;
+  searchParams: Promise<{ q?: string; style?: string; request?: string }>;
 };
-const origin = process.env.SITE_URL || "http://localhost:3000";
-async function resolve(params: Props["params"]) {
+import { origin, descriptions } from "@/lib/seo";
+import { availableStyles, cupHref, inCollection } from "@/lib/cups";
+async function resolve(params: Props["params"], search: Props["searchParams"]) {
   const { path = [] } = await params,
     data = await site(),
     [base, id] = path,
-    route = "/" + path.join("/");
+    main = "/" + path.join("/"),
+    query = await search,
+    style =
+      main === "/category/paper-cups"
+        ? availableStyles(data.products).find((s) => s.slug === query.style)
+        : undefined,
+    route = style ? cupHref(style) : main;
   const p =
       (base === "products" && data.products.find((p) => p.id === id)) ||
       undefined,
@@ -36,42 +51,108 @@ async function resolve(params: Props["params"]) {
     a =
       (base === "resources" && data.article.find((a) => a.id === id)) ||
       undefined;
-  const title = p?.name || c?.name || a?.title || links[route];
-  if (!title || path.length > 2) notFound();
-  return { data, p, c, a, title, route, base };
+  if (path.length > 2 || (id && !p && !c && !a)) notFound();
+  const title = style
+    ? style.name + " Paper Cups"
+    : p?.name || c?.name || a?.title || links[route];
+  if (!title) notFound();
+  const guide = buyerGuide(route, c?.id, style);
+  const filtered = (base === "products" || !!c) && query.q !== undefined;
+  const noindex =
+    filtered ||
+    (base === "contact" && query.request === "catalogue") ||
+    (query.style !== undefined && !style);
+  return {
+    data,
+    p,
+    c,
+    a,
+    title,
+    route,
+    base,
+    style,
+    query,
+    guide,
+    filtered,
+    noindex,
+  };
 }
-export async function generateMetadata({ params }: Props) {
+export async function generateMetadata({ params, searchParams }: Props) {
   const {
-      data: { settings: s },
-      p,
-      c,
-      a,
-      title,
-      route,
-    } = await resolve(params),
-    override = s.seo[route];
+    data: { settings: s },
+    p,
+    c,
+    a,
+    title,
+    route,
+    style,
+    guide,
+    noindex,
+  } = await resolve(params, searchParams);
+  const override = s.seo[route];
+  const subject = p
+    ? productTitle(p)
+    : pageTitles[route] || guide?.heading || title;
   const heading =
     override?.title ||
-    (route === "/"
-      ? s.brand + " | Sugarcane bagasse tableware & food packaging"
-      : title + " | " + s.brand);
+    subject +
+      (subject.toLowerCase().includes(s.brand.toLowerCase()) ||
+      subject.length + s.brand.length + 3 > 65
+        ? ""
+        : " | " + s.brand);
   const description =
     override?.description ||
-    p?.description ||
-    c?.description ||
-    a?.body.slice(0, 148) ||
-    (route === "/"
-      ? s.subheading
-      : title + " at " + s.brand + ". " + s.subheading);
+    descriptions[route] ||
+    (p ? productDescription(p) : undefined) ||
+    (style
+      ? style.text +
+        " Compare " +
+        style.name.toLowerCase() +
+        " paper cup sizes, rim diameters and carton quantities for wholesale orders."
+      : undefined) ||
+    (c
+      ? "Compare " +
+        (guide?.heading || c.name).toLowerCase() +
+        " from India by size, material and carton count. Request samples and bulk pricing from " +
+        s.brand +
+        "."
+      : undefined) ||
+    (a
+      ? guide?.answer.split(/(?<=\.)\s/)[0] || a.body.split(/(?<=\.)\s/)[0]
+      : undefined) ||
+    title + " | " + s.brand;
+  const image =
+    style?.image ||
+    p?.images[0] ||
+    c?.image ||
+    a?.image ||
+    (s.hero === "/hero.webp" ? "/preview.jpg" : s.hero);
   return {
     title: heading,
+    robots: noindex
+      ? { index: false, follow: true }
+      : { index: true, follow: true, "max-image-preview": "large" as const },
+    twitter: {
+      card: "summary_large_image",
+      title: heading,
+      description,
+      images: [image],
+    },
     description,
     alternates: { canonical: route },
     openGraph: {
       title: heading,
       description,
       url: route,
-      images: [p?.images[0] || c?.image || a?.image || s.hero],
+      type: a ? "article" : "website",
+      siteName: s.brand,
+      locale: "en_IN",
+      images: [
+        {
+          url: image,
+          alt: p?.name || c?.name || a?.title || s.brand + " food packaging",
+        },
+      ],
     },
   };
 }
@@ -80,15 +161,31 @@ function urls(data: Site): Record<string, string> {
     ...links,
     ...Object.fromEntries([
       ...data.categories.map((c) => ["/category/" + c.id, c.name]),
+      ...availableStyles(data.products).map((c) => [
+        cupHref(c),
+        c.name + " Paper Cups",
+      ]),
       ...data.products.map((p) => ["/products/" + p.id, p.name]),
       ...data.article.map((a) => ["/resources/" + a.id, a.title]),
     ]),
   };
 }
 export default async function Page({ params, searchParams }: Props) {
-  const { data, p, c, a, title, base, route } = await resolve(params),
-    s = data.settings,
-    query = await searchParams;
+  const {
+      data,
+      p,
+      c,
+      a,
+      title,
+      base,
+      route,
+      style,
+      query,
+      guide,
+      filtered,
+      noindex,
+    } = await resolve(params, searchParams),
+    s = data.settings;
   const category = c || data.categories.find((c) => c.name === p?.category);
   let crumbs = [
     ["/", "Home"],
@@ -97,20 +194,110 @@ export default async function Page({ params, searchParams }: Props) {
       : a
         ? [["/resources", "Resources"]]
         : []),
-    ...(p && category ? [["/category/" + category.id, category.name]] : []),
+    ...((p || style) && category
+      ? [["/category/" + category.id, category.name]]
+      : []),
     [route, title],
   ];
+  const pageId = origin + route + "#page";
+  const faqPage = route === "/faq" && data.faq.length > 0;
+  const answer = p ? productAnswer(p) : guide;
+  const suggested = guide && guideLink(data, guide.related);
   const graph: object[] = [
     {
       "@type": "Organization",
+      "@id": origin + "/#business",
       name: s.brand,
+      telephone: s.phone
+        ? s.phone
+            .split(/[,/\n]+/)
+            .map((n) => n.trim())
+            .filter(Boolean)
+            .map((n) => (/^\d{10}$/.test(n) ? "+91" + n : n))
+        : undefined,
+      email: s.email || undefined,
+      address:
+        s.address === "Ahmedabad, Gujarat, India"
+          ? {
+              "@type": "PostalAddress",
+              addressLocality: "Ahmedabad",
+              addressRegion: "Gujarat",
+              addressCountry: "IN",
+            }
+          : s.address || undefined,
+      sameAs: Object.values(s.social).length
+        ? Object.values(s.social)
+        : undefined,
       url: origin,
       logo: origin + (s.logo || "/mark.svg"),
     },
   ];
+  graph.push({
+    "@type": "WebSite",
+    "@id": origin + "/#website",
+    name: s.brand,
+    url: origin,
+    publisher: { "@id": origin + "/#business" },
+  });
+  const collection = !!c || route === "/products";
+  graph.push({
+    "@type": faqPage
+      ? "FAQPage"
+      : collection || route === "/resources"
+        ? "CollectionPage"
+        : route === "/about"
+          ? "AboutPage"
+          : route === "/contact"
+            ? "ContactPage"
+            : p
+              ? "ItemPage"
+              : "WebPage",
+    "@id": pageId,
+    url: origin + route,
+    name: p ? productName(p) : pageTitles[route] || guide?.heading || title,
+    isPartOf: { "@id": origin + "/#website" },
+    inLanguage: "en",
+    publisher: { "@id": origin + "/#business" },
+    breadcrumb: base ? { "@id": origin + route + "#breadcrumbs" } : undefined,
+    mainEntity: faqPage
+      ? data.faq.map((x) => ({
+          "@type": "Question",
+          name: x.question,
+          acceptedAnswer: { "@type": "Answer", text: x.answer },
+        }))
+      : p || a || (collection && !filtered)
+        ? { "@id": origin + route + "#main" }
+        : undefined,
+  });
+  if (collection && !filtered)
+    graph.push({
+      "@type": "ItemList",
+      "@id": origin + route + "#main",
+      name: title,
+      itemListElement: data.products
+        .filter((item) => inCollection(item, c?.name, style))
+        .map((item, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          name: item.name,
+          url: origin + "/products/" + item.id,
+        })),
+    });
+  if (a)
+    graph.push({
+      "@type": "Article",
+      "@id": origin + route + "#main",
+      mainEntityOfPage: { "@id": pageId },
+      author: { "@id": origin + "/#business" },
+      headline: a.title,
+      url: origin + route,
+      image: origin + a.image,
+      publisher: { "@id": origin + "/#business" },
+    });
   if (base)
     graph.push({
       "@type": "BreadcrumbList",
+      "@id": origin + route + "#breadcrumbs",
       itemListElement: crumbs.map(([href, name], i) => ({
         "@type": "ListItem",
         position: i + 1,
@@ -121,20 +308,18 @@ export default async function Page({ params, searchParams }: Props) {
   if (p)
     graph.push({
       "@type": "Product",
+      "@id": origin + route + "#main",
+      mainEntityOfPage: { "@id": pageId },
       name: p.name,
+      url: origin + route,
       description: p.description,
       image: p.images.map((x) => origin + x),
       category: p.category,
       material: p.specs.Material,
-    });
-  if (!base || route === "/faq")
-    graph.push({
-      "@type": "FAQPage",
-      mainEntity: data.faq.map((x) => ({
-        "@type": "Question",
-        name: x.question,
-        acceptedAnswer: { "@type": "Answer", text: x.answer },
-      })),
+      sku: p.id,
+      additionalProperty: Object.entries(p.specs)
+        .filter(([key]) => key !== "Material")
+        .map(([name, value]) => ({ "@type": "PropertyValue", name, value })),
     });
   const pages: Record<string, React.ReactNode> = {
     "/": <Home />,
@@ -149,14 +334,12 @@ export default async function Page({ params, searchParams }: Props) {
     "/sustainability": (
       <>
         <Sustainability />
-        <Story kind="cane" />
         <CTA />
       </>
     ),
     "/global-trade": (
       <>
         <Trade />
-        <Story kind="ship" />
         <CTA />
       </>
     ),
@@ -195,8 +378,8 @@ export default async function Page({ params, searchParams }: Props) {
       <div className="cards wrap resources">
         {data.article.map((x) => (
           <Link key={x.id} href={"/resources/" + x.id}>
-            <img src={x.image} alt="" />
-            <h3>{x.title}</h3>
+            <img loading="lazy" decoding="async" src={x.image} alt="" />
+            <h2 className="subhead">{x.title}</h2>
             <p>{x.body.split("\n")[0]}</p>
           </Link>
         ))}
@@ -214,9 +397,25 @@ export default async function Page({ params, searchParams }: Props) {
         <p>
           Authorised staff can review requests. Infrastructure and email
           providers may process data to support this service. Your browser
-          stores the enquiry basket locally. Admin sessions use a sign-in
-          cookie. Optional analytics are enabled only after consent.
+          stores the enquiry basket locally. Admin sessions use a sign-in cookie
+          that expires after eight hours. Your cookie choice and enquiry list
+          stay on this device until you clear them or change your selection.
         </p>
+        <p>
+          If you allow analytics, we record page views and actions such as
+          catalogue downloads. Where configured, Google Analytics or Google Tag
+          Manager may use cookies and process device and usage data. Use Cookie
+          settings in the footer to change your choice.
+        </p>
+        <h2>Security and retention</h2>
+        <p>
+          We count requests using a hashed network identifier to limit spam. We
+          also record technical errors to keep the site working. Hosting
+          providers may keep access logs. Enquiries and correspondence are
+          stored for follow-up and business records. Contact us to ask about
+          retention for your request.
+        </p>
+        <h2>Your choices</h2>
         <p>
           Newsletter subscriptions are separate. To unsubscribe, request access,
           correction or deletion, or ask about retention, use the{" "}
@@ -237,9 +436,16 @@ export default async function Page({ params, searchParams }: Props) {
         <h2>Trade enquiries</h2>
         <p>
           Submitting a quote or sample request starts a discussion. A reference
-          number confirms receipt only. Pricing, freight, payment, delivery,
-          inspection and returns depend on a separate written agreement. Contact
-          us with your reference to correct an enquiry.
+          number confirms receipt only. Pricing, freight, delivery, inspection
+          and returns depend on a separate written agreement. Contact us with
+          your reference to correct an enquiry.
+        </p>
+        <h2>Using this site</h2>
+        <p>
+          Submit accurate details for your business and only share information
+          you have permission to provide. Do not send unsolicited promotions or
+          interfere with the site. For questions about these terms,{" "}
+          <Link href="/contact">contact our team</Link>.
         </p>
       </article>
     ),
@@ -253,6 +459,28 @@ export default async function Page({ params, searchParams }: Props) {
       </div>
     ),
   };
+  const help = answer && !noindex && (
+    <section className="buyerAnswer wrap" aria-labelledby="buyer-question">
+      <div>
+        <h2 id="buyer-question">{answer.question}</h2>
+        <p>{answer.answer}</p>
+      </div>
+      <div className="buyerLinks">
+        {guide && suggested && <Link href={guide.related}>{suggested}</Link>}
+        {p && category && (
+          <Link href={"/category/" + category.id}>
+            Compare {category.name.toLowerCase()}
+          </Link>
+        )}
+        {p && (
+          <Link href="/resources/sample-checklist">How to test a sample</Link>
+        )}
+        {route !== "/quote" && guide?.related !== "/quote" && (
+          <Link href="/quote">Request a bulk quote</Link>
+        )}
+      </div>
+    </section>
+  );
   return (
     <>
       <script
@@ -266,7 +494,7 @@ export default async function Page({ params, searchParams }: Props) {
       />
       {!!base && (
         <div className="pagehead wrap">
-          <div className="crumbs">
+          <div role="navigation" aria-label="Breadcrumb" className="crumbs">
             {crumbs.map(([h, l], i) => (
               <span key={h}>
                 {i > 0 ? " / " : ""}
@@ -278,32 +506,46 @@ export default async function Page({ params, searchParams }: Props) {
             <h1>
               {query.request === "catalogue" && base === "contact"
                 ? "Request updated catalogue"
-                : title}
+                : a?.title || guide?.heading || title}
             </h1>
           )}
-          {c && <p>{c.description}</p>}
+          {c && <p>{style?.text || c.description}</p>}
+          {route === "/products" && (
+            <p>
+              Browse paper cups, bagasse plates, hinged boxes and meal trays
+              from India. Compare dimensions and carton quantities before
+              requesting a quote.
+            </p>
+          )}
         </div>
       )}
       {p ? (
-        <Detail key={p.id} p={p} />
+        <Detail key={p.id} p={p}>
+          {help}
+        </Detail>
       ) : base === "products" || c ? (
         <Catalog
+          key={route + (query.q || "")}
+          style={style}
           category={c}
           initial={typeof query.q === "string" ? query.q : ""}
         />
       ) : a ? (
-        <article className="prose">
-          <img src={a.image} alt="" />
-          {a.body.split("\n\n").map((t, i) => (
-            <p key={i}>{t}</p>
-          ))}
-          <Link href="/products" className="btn">
-            Explore products
-          </Link>
+        <article className="wrap pair articlePage">
+          <img src={a.image} alt={a.title} />
+          <div>
+            {a.body.split("\n\n").map((t, i) => (
+              <p key={i}>{t}</p>
+            ))}
+            <Link href="/products" className="btn">
+              Explore products
+            </Link>
+          </div>
         </article>
       ) : (
         pages[route]
       )}
+      {!p && help}
     </>
   );
 }

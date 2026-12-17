@@ -4,10 +4,10 @@ export const settings = {
   logo: "",
   forest: "#103f31",
   heading: "Editorial",
-  email: "",
-  phone: "",
-  address: "",
-  whatsapp: "",
+  email: "contact@potteroverseas.com",
+  phone: "9624865617, 9924549400",
+  address: "Ahmedabad, Gujarat, India",
+  whatsapp: "919624865617",
   social: {},
   intro:
     "Potter Overseas connects international buyers with suppliers of sugarcane bagasse tableware and food packaging. Whether you stock a distribution centre or run a food service business, you can compare formats, request samples and bring your requirements together in one enquiry.",
@@ -45,8 +45,8 @@ export const faq = [
     "Share your country and destination port. The trade map shows markets of interest. Shipping routes and import requirements are checked individually.",
   ],
   [
-    "How are payment terms set?",
-    "Payment method, currency and milestones are agreed in writing as part of the quotation.",
+    "What should I include in a quote request?",
+    "List the product sizes, quantities and delivery destination. Add your target date and any packing or labelling requirements.",
   ],
   [
     "Who arranges shipping?",
@@ -81,7 +81,7 @@ export const article = [
   {
     id: "plan-a-shipment",
     title: "How to write a bulk packaging enquiry",
-    image: "/ship.webp",
+    image: "/boxes.webp",
     body: "List a quantity and unit for each format. If you buy by the carton, include the expected inner pack count. Mark any products that need separate labels or retail sleeves.\n\nName your destination port and delivery point. A target arrival date is more useful than a general urgency note. Specify the trade term you prefer and whether you need freight quoted separately.\n\nAttach your document requirements to the same product list. Identify the intended food contact conditions and any market-specific labelling requirements before approving samples.",
   },
 ];

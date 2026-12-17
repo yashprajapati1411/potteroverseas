@@ -49,13 +49,27 @@ async function smoke() {
       });
     assert.equal((await req("admin")).status, 401);
     assert.equal((await req("save", {})).status, 401);
+    const metric = { event: "page_view", page: "products", consent: false };
+    assert.equal((await req("metrics", metric)).status, 403);
+    assert.equal(
+      (await req("metrics", { ...metric, consent: true })).status,
+      204,
+    );
+    assert.equal(
+      (await req("metrics", { ...metric, event: "client_error" })).status,
+      204,
+    );
+    assert.equal(
+      (await req("metrics", { ...metric, extra: "unexpected" })).status,
+      400,
+    );
     const form = {
       type: "Quote",
       name: "Test",
       company: "Test",
       email: "qa@example.invalid",
       country: "Test",
-      phone: "",
+      phone: "+1 (202) 555-0142",
       whatsapp: "",
       port: "",
       date: "",
@@ -64,16 +78,14 @@ async function smoke() {
       label: "",
       message: "",
       website: "",
-      items: products
-        .slice(0, 2)
-        .map((p) => ({
-          id: p.id,
-          quantity: 100,
-          unit: "Pieces",
-          custom: "",
-          variant: "",
-          sample: true,
-        })),
+      items: products.slice(0, 2).map((p) => ({
+        id: p.id,
+        quantity: 100,
+        unit: "Pieces",
+        custom: "",
+        variant: "",
+        sample: true,
+      })),
     };
     for (const type of ["Quote", "Samples"])
       assert.ok((await (await req("enquiry", { ...form, type })).json()).ref);
@@ -83,6 +95,8 @@ async function smoke() {
       cookie = login.headers.get("set-cookie")!.split(";")[0];
       let data = await (await req("admin")).json();
       assert.equal(data.enquiries.length, 2);
+      if (data.admin) assert.equal(data.metrics.length, 2);
+      else assert.equal(data.metrics, null);
       const ref = data.enquiries[0].ref;
       assert.equal(
         (

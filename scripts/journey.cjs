@@ -9,7 +9,7 @@ async function test() {
     });
     page.on("pageerror", (e) => console.log(e.message));
     await page.goto(base + "/products");
-    await page.waitForTimeout(1600);
+    await page.getByRole("button", { name: "Decline" }).click();
     await page.getByRole("button", { name: "Filters", exact: true }).click();
     await page.locator(".fields select").first().selectOption("PET");
     assert.equal(await page.locator(".card").count(), 4);
@@ -42,14 +42,22 @@ async function test() {
     await page.getByLabel("Company name").fill("Local Test");
     await page.getByLabel("Business email").fill("qa@example.invalid");
     await page.getByLabel("Country").fill("Test");
-    await page.getByRole("button", { name: "Request Samples" }).click();
+    const phone = page.getByLabel("Contact number");
+    assert.equal(await phone.evaluate((input) => input.checkValidity()), false);
+    await phone.fill("123");
+    assert.equal(await phone.evaluate((input) => input.checkValidity()), false);
+    await phone.fill("+1 (202) 555-0142");
+    assert.equal(await phone.evaluate((input) => input.checkValidity()), true);
+    await page
+      .getByRole("button", { name: "Request Samples" })
+      .click({ timeout: 10000 });
     await page.getByText("Enquiry received").waitFor();
     console.log("End-to-end variant and combined sample request OK");
     await page.goto(base);
     await page.waitForTimeout(800);
     for (const [sel, n] of [
-      [".story", 0],
-      [".story", 1],
+      [".cupRange", 0],
+      [".material", 0],
       [".collections", 0],
     ]) {
       const target = page.locator(sel).nth(n);

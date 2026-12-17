@@ -2,7 +2,14 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { database, query, saveProducts, site, tables } from "@/lib/db";
 import { login, logout, limit, identity, notify } from "@/lib/security";
-import { inquiry, category, product, content, statusList } from "@/lib/schema";
+import {
+  inquiry,
+  category,
+  product,
+  content,
+  statusList,
+  links,
+} from "@/lib/schema";
 import sharp from "sharp";
 
 const result = (body: object = { ok: true }) => Response.json(body);
@@ -21,19 +28,23 @@ export async function GET(_: Request, { params }: Params) {
   return result({
     user,
     enquiries: await inbox(),
+    metrics:
+      user.role === "admin"
+        ? await query(
+            "select event, page, sum(hits)::int as hits from site_metrics where day >= current_date - 29 group by event,page order by sum(hits) desc,event,page",
+          )
+        : null,
     admin: user.role === "admin" ? await site(true) : null,
   });
 }
 export async function POST(req: Request, { params }: Params) {
   const { action } = await params;
   const origin = req.headers.get("origin");
-  if (
-    origin &&
-    (process.env.SITE_URL
-      ? origin !== new URL(process.env.SITE_URL).origin
-      : new URL(origin).host !== req.headers.get("host"))
-  )
-    return fail("Invalid origin", 403);
+  const host = req.headers.get("host") || new URL(req.url).host;
+  const allowed = process.env.SITE_URL
+    ? [new URL(process.env.SITE_URL).origin]
+    : ["https://" + host, "http://" + host];
+  if (origin && !allowed.includes(origin)) return fail("Invalid origin", 403);
   if (req.headers.get("sec-fetch-site") === "cross-site")
     return fail("Invalid origin", 403);
   try {
@@ -42,6 +53,55 @@ export async function POST(req: Request, { params }: Params) {
       req.headers
         .get(process.env.IP_HEADER || "x-vercel-forwarded-for")
         ?.split(",")[0] || "local";
+    if (action === "metrics") {
+      if (
+        !origin ||
+        !req.headers.get("content-type")?.startsWith("application/json") ||
+        Number(req.headers.get("content-length") || Infinity) > 512
+      )
+        return fail("Invalid report");
+      if (!(await limit("metrics:" + ip, 180)))
+        return fail("Too many reports", 429);
+      const { event, page, consent } = z
+        .object({
+          event: z.enum([
+            "page_view",
+            "product_view",
+            "catalogue_download",
+            "add_to_enquiry",
+            "sample_request",
+            "enquiry_submission",
+            "whatsapp_click",
+            "render_error",
+            "client_error",
+            "promise_error",
+            "asset_error",
+          ]),
+          page: z.string().max(50),
+          consent: z.boolean(),
+        })
+        .strict()
+        .parse(await req.json());
+      const error = event.endsWith("_error");
+      if (!error && !consent) return fail("Consent required", 403);
+      const group =
+        ["home", "category"].includes(page) || Object.hasOwn(links, "/" + page)
+          ? page
+          : "other";
+      await query(
+        "insert into site_metrics(event,page) values ($1,$2) on conflict(day,event,page) do update set hits=site_metrics.hits+1",
+        [event, group],
+      );
+      if (error)
+        console.error(
+          JSON.stringify({
+            event,
+            page: group,
+            time: new Date().toISOString(),
+          }),
+        );
+      return new Response(null, { status: 204 });
+    }
     if (
       publicRequest &&
       !(await limit(action + ip, action === "login" ? 10 : 20))
@@ -85,8 +145,13 @@ export async function POST(req: Request, { params }: Params) {
         ["image/png", "image/jpeg", "image/webp"].includes(mime || "")
       ) {
         buf = await sharp(buf, { limitInputPixels: 24000000 })
-          .resize({ width: 2000, withoutEnlargement: true })
-          .webp({ quality: 88 })
+          .resize({
+            width: 2000,
+            height: 2000,
+            fit: "inside",
+            withoutEnlargement: true,
+          })
+          .webp({ quality: 81 })
           .toBuffer();
         mime = "image/webp";
       } else return fail("Unsupported file format.");
@@ -113,7 +178,13 @@ export async function POST(req: Request, { params }: Params) {
         : fail("Sign-in failed", 401);
     }
     if (action === "newsletter") {
-      let email = z.email().max(254).parse(body.email).toLowerCase();
+      const { email } = z
+        .object({
+          email: z.email().max(254).toLowerCase(),
+          website: z.literal("").optional(),
+        })
+        .strict()
+        .parse(body);
       await query(
         "insert into subscribers(email) values($1) on conflict do nothing",
         [email],
@@ -249,6 +320,21 @@ export async function POST(req: Request, { params }: Params) {
           .map((x) => x.path.join(".") + " " + x.message)
           .join(", ")
           .slice(0, 300),
+      );
+    if (!(
+      e instanceof SyntaxError ||
+      (e instanceof Error &&
+        ["Restricted", "Invalid product"].includes(e.message))
+    ))
+      console.error(
+        JSON.stringify({
+          event: "api_error",
+          action: ["login", "newsletter", "enquiry", "upload", "save"].includes(
+            action,
+          )
+            ? action
+            : "other",
+        }),
       );
     if (e instanceof Error && e.message === "Restricted")
       return fail("Restricted", 403);

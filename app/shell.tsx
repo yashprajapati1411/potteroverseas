@@ -20,7 +20,8 @@ import {
   type Item,
   type Product,
   type Site,
-} from "@/lib/schema";
+} from "@/lib/catalogue";
+import { preference, track, report } from "./telemetry";
 import Script from "next/script";
 type Shop = Site & {
   items: Item[];
@@ -30,16 +31,13 @@ type Shop = Site & {
 };
 const Context = createContext<Shop>(null!);
 export const useShop = () => useContext(Context);
-export function track(event: string) {
-  if (localStorage.getItem("po-consent") === "yes")
-    (window as any).dataLayer?.push({ event });
-}
+export { track };
 export const url = (p: Product) => "/products/" + p.id;
 export function Brand() {
   const { settings: s } = useShop();
   let [first, ...rest] = s.brand.split(" ");
   return (
-    <Link href="/" className="brand" aria-label={s.brand}>
+    <Link href="/" className="brand">
       <img src={s.logo || "/mark.svg"} alt="" />
       <span>
         {first}
@@ -158,7 +156,7 @@ export function Shell({
       setItems(saved.filter((i: Item) => products.some((p) => p.id === i.id)));
     } catch {}
     ready(true);
-    agree(localStorage.getItem("po-consent") || "");
+    agree(preference());
     const scroll = () => setScroll(scrollY > 26);
     scroll();
     window.addEventListener("scroll", scroll);
@@ -172,14 +170,56 @@ export function Shell({
     };
   }, []);
   useEffect(() => {
-    if (loaded) localStorage.setItem("potter-list", JSON.stringify(items));
+    if (loaded) {
+      try {
+        localStorage.setItem("potter-list", JSON.stringify(items));
+      } catch {}
+    }
   }, [items, loaded]);
   useEffect(() => {
     open("");
     quick(undefined);
     setQ("");
-    if (path.startsWith("/products/")) track("product_view");
   }, [path]);
+  const admin = path.startsWith("/admin");
+  useEffect(() => {
+    if (admin || consent !== "yes") return;
+    window.dataLayer ||= [];
+    if (ga && !window.gtag) {
+      window.gtag = function () {
+        window.dataLayer!.push(arguments);
+      };
+      window.gtag("js", new Date());
+      window.gtag("config", ga, {
+        send_page_view: false,
+        page_location: location.origin + path,
+        page_referrer: "",
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false,
+      });
+    } else if (!ga && gtm && !window.dataLayer.length) {
+      window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+    }
+    track("page_view");
+    if (path.startsWith("/products/")) track("product_view");
+  }, [path, consent, ga, gtm, admin]);
+  useEffect(() => {
+    if (admin) return;
+    let remaining = 5;
+    const onError = (e: Event) => {
+      if (remaining-- > 0)
+        report(e.target === window ? "client_error" : "asset_error");
+    };
+    const onPromise = () => {
+      if (remaining-- > 0) report("promise_error");
+    };
+    window.addEventListener("error", onError, true);
+    window.addEventListener("unhandledrejection", onPromise);
+    return () => {
+      window.removeEventListener("error", onError, true);
+      window.removeEventListener("unhandledrejection", onPromise);
+    };
+  }, [admin]);
   function add(p: Product, variant = "", sample = false) {
     let found = items.find((i) => i.id === p.id && i.variant === variant);
     setItems(
@@ -201,15 +241,42 @@ export function Shell({
     );
     track("add_to_enquiry");
   }
-  const nav = Object.entries(links).slice(0, 7);
+  const nav = [
+    "/",
+    "/products",
+    "/about",
+    "/sustainability",
+    "/global-trade",
+    "/contact",
+  ].map((path) => [path, links[path]]);
   const results = products.filter((p) => matches(p, q)).slice(0, 6);
   function toggle(id: string) {
     open(panel === id ? "" : id);
   }
   const consentChoice = (v: string) => {
+    const hadConsent = preference() === "yes";
+    try {
+      localStorage.setItem("po-consent", v);
+    } catch {
+      agree("no");
+      return;
+    }
     agree(v);
-    localStorage.setItem("po-consent", v);
-    if (v === "no") location.reload();
+    if (v === "no" && hadConsent) {
+      for (const cookie of document.cookie.split(";")) {
+        const key = cookie.trim().split("=")[0];
+        if (/^_(ga|gid|gat)(_|$)/.test(key)) {
+          const clear = key + "=; Path=/; Max-Age=0";
+          document.cookie = clear;
+          const labels = location.hostname.split(".");
+          while (labels.length > 1) {
+            document.cookie = clear + "; Domain=" + labels.join(".");
+            labels.shift();
+          }
+        }
+      }
+      if (ga || gtm) location.reload();
+    }
   };
   return (
     <Context.Provider value={{ ...data, items, setItems, add, quick }}>
@@ -357,7 +424,7 @@ export function Shell({
           <div className="quick">
             <img
               src={selected.images[0]}
-              alt={selected.category + " illustration"}
+              alt={selected.name + " illustration"}
             />
             <div>
               <small>Collection illustration</small>
@@ -388,7 +455,22 @@ export function Shell({
           <div>
             <Brand />
             <p>Food packaging and tableware for international trade.</p>
-            {[s.address, s.email, s.phone].map((v) => v && <p key={v}>{v}</p>)}
+            {s.address && <p>{s.address}</p>}
+            {s.email && (
+              <p>
+                <a href={"mailto:" + s.email}>{s.email}</a>
+              </p>
+            )}
+            {s.phone &&
+              s.phone
+                .split(/[,/\n]+/)
+                .map((n) => n.trim())
+                .filter(Boolean)
+                .map((n) => (
+                  <p key={n}>
+                    <a href={"tel:" + n.replace(/\s+/g, "")}>{n}</a>
+                  </p>
+                ))}
             {Object.entries(s.social).map(([n, h]) => (
               <a href={h} key={n}>
                 {n}
@@ -431,30 +513,38 @@ export function Shell({
                   {l}
                 </Link>
               ))}
-            {(ga || gtm) && (
+            {!admin && (
               <button onClick={() => agree("")}>Cookie settings</button>
             )}
           </div>
         </div>
       </footer>
-      {(ga || gtm) && !consent && (
-        <div className="consent">
-          Allow anonymous usage analytics?{" "}
-          <button onClick={() => consentChoice("yes")}>Allow</button>{" "}
-          <button onClick={() => consentChoice("no")}>Decline</button>
-        </div>
+      {!admin && !consent && (
+        <aside className="consent" aria-label="Cookie preferences">
+          <div>
+            <strong>Cookie preferences</strong>
+            <p>
+              We save your enquiry list on this device. With your permission, we
+              also measure visits and product interest
+              {ga || gtm ? " using Google tools and cookies" : ""}.{" "}
+              <Link href="/privacy">Privacy policy</Link>
+            </p>
+          </div>
+          <div className="choices">
+            <button onClick={() => consentChoice("no")}>Decline</button>
+            <button onClick={() => consentChoice("yes")}>
+              Allow analytics
+            </button>
+          </div>
+        </aside>
       )}
-      {consent === "yes" && (ga || gtm) && !path.startsWith("/admin") && (
-        <>
-          <Script id="metrics">{`window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)};gtag('js',new Date());${ga ? "gtag('config'," + JSON.stringify(ga) + ");" : ""}${gtm ? "dataLayer.push({'gtm.start':Date.now(),event:'gtm.js'});" : ""}`}</Script>
-          {ga && (
-            <Script src={"https://www.googletagmanager.com/gtag/js?id=" + ga} />
-          )}
-          {gtm && (
-            <Script src={"https://www.googletagmanager.com/gtm.js?id=" + gtm} />
-          )}
-        </>
-      )}
+      {consent === "yes" &&
+        !admin &&
+        (ga ? (
+          <Script src={"https://www.googletagmanager.com/gtag/js?id=" + ga} />
+        ) : gtm ? (
+          <Script src={"https://www.googletagmanager.com/gtm.js?id=" + gtm} />
+        ) : null)}
     </Context.Provider>
   );
 }
@@ -464,11 +554,12 @@ function Newsletter() {
     <form
       onSubmit={async (e) => {
         e.preventDefault();
-        let email = new FormData(e.currentTarget).get("email");
+        const fields = new FormData(e.currentTarget);
         try {
           let r = await fetch("/api/newsletter", {
             method: "POST",
-            body: JSON.stringify({ email }),
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(Object.fromEntries(fields)),
           });
           set(
             r.ok
@@ -482,8 +573,21 @@ function Newsletter() {
     >
       <label>
         Email address
-        <input type="email" required name="email" autoComplete="email" />
+        <input
+          type="email"
+          required
+          maxLength={254}
+          name="email"
+          autoComplete="email"
+        />
       </label>
+      <input
+        name="website"
+        aria-hidden="true"
+        tabIndex={-1}
+        autoComplete="off"
+        className="trap"
+      />
       <button className="textlink">
         Subscribe <ArrowRight />
       </button>

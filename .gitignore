@@ -4,6 +4,9 @@ node_modules/
 !.env.example
 .local/
 tmp/
+output/
 *.tsbuildinfo
 next-env.d.ts
-output/*.zip
+.vercel/
+/robots.txt
+/sitemap.xml

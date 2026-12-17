@@ -1,14 +1,21 @@
-import "@fontsource-variable/inter/index.css";
+import "@fontsource-variable/roboto/index.css";
 import "@fontsource-variable/manrope/index.css";
-import "@fontsource/cormorant-garamond/latin-500-italic.css";
 import "./site.css";
+import "./roast.css";
+import { origin } from "@/lib/seo";
 import { site } from "@/lib/db";
 import { Shell } from "./shell";
 import type { Metadata } from "next";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.SITE_URL || "http://localhost:3000"),
-  icons: { icon: "/mark.svg" },
+  metadataBase: new URL(origin),
+  icons: {
+    icon: [
+      { url: "/favicon.png", sizes: "48x48", type: "image/png" },
+      { url: "/mark.svg", type: "image/svg+xml", sizes: "any" },
+    ],
+    apple: "/apple-touch-icon.png",
+  },
   verification: { google: process.env.GOOGLE_VERIFICATION },
 };
 export default async function Layout({
@@ -24,7 +31,7 @@ export default async function Layout({
       data-scroll-behavior="smooth"
       style={
         {
-          "--green": s.forest,
+          "--green": s.forest === "#103f31" ? "#9f5948" : s.forest,
           ...(s.heading === "Manrope"
             ? { "--serif": '"Manrope Variable", sans-serif' }
             : {}),
@@ -32,7 +39,19 @@ export default async function Layout({
       }
     >
       <body>
-        <Shell data={data} ga={process.env.GA_ID} gtm={process.env.GTM_ID}>
+        <Shell
+          data={data}
+          ga={
+            /^G-[A-Z0-9]{4,20}$/.test(process.env.GA_ID || "")
+              ? process.env.GA_ID
+              : undefined
+          }
+          gtm={
+            /^GTM-[A-Z0-9]{4,20}$/.test(process.env.GTM_ID || "")
+              ? process.env.GTM_ID
+              : undefined
+          }
+        >
           {children}
         </Shell>
       </body>

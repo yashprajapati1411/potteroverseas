@@ -6,3 +6,10 @@ node_modules
 .next
 scripts/*.cjs
 *.tsbuildinfo
+.git
+docs/*.md
+data/checks.json
+AGENTS.md
+README.md
+scripts
+next-env.d.ts

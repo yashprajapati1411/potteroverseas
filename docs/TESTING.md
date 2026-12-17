@@ -1,5 +1,15 @@
 # Verification report
 
+## December 17, 2026
+
+Tested the updated 84-product catalogue with Node 24, Next.js 16.5.2, embedded PostgreSQL and headless Chrome on Windows. The webpack build and TypeScript checks passed. In-memory tests covered every compartment mapping, server-side validation, honeypots, enquiry transactions and PDF generation. The production smoke test passed 117 routes and a missing-page request. It verified that sales accounts cannot see analytics, opt-out blocks visit reports and browser errors can still be recorded.
+
+The local production crawl checked 116 sitemap URLs, 116 distinct titles and descriptions, 203 internal links and 52 assets. The Chrome flow exercised filters, comparison, quick view, samples and withdrawal of analytics permission. Automated axe WCAG A and AA checks found no violations across 15 representative mobile views including the 404 page. Width checks included 320, 375, 390, 768, 1024 and 1280 pixels. These results cover the local test environment. Production certificates, external analytics, email delivery and real devices remain unverified.
+
+## Previous build
+
+
+
 Local checks on Windows using Node 22.23, Next.js 16.5.2, embedded PostgreSQL and headless Chrome. The production build used webpack and the Next.js WebAssembly compiler fallback.
 
 | Check | Observed result |

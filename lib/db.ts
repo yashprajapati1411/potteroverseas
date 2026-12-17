@@ -3,9 +3,19 @@ import { randomBytes, scryptSync } from "node:crypto";
 import { Pool } from "pg";
 import { cache } from "react";
 import { product, type Product, type Site } from "./schema";
-import products from "../data/products.json";
 import categories from "../data/categories.json";
 import * as seed from "./seed";
+import products from "../data/products.json";
+import legacyImages from "../data/legacy-images.json";
+
+const replacements = new Map(products.map((p) => [p.id, p.images[0]]));
+function updateIllustration(p: Product) {
+  // Replace only known old stock images. Preserve staff-uploaded media.
+  const previous = (legacyImages as Record<string, string>)[p.id];
+  const current = replacements.get(p.id);
+  if (previous && current && p.images[0] === previous) p.images[0] = current;
+  return p;
+}
 
 type Query = (sql: string, params?: unknown[]) => Promise<any[]>;
 type Db = {
@@ -140,7 +150,8 @@ async function start() {
   const db = await connect();
   if (
     !process.env.DATABASE_URL &&
-    !(await db.query("select to_regclass('public.settings') as ready"))[0].ready
+    !(await db.query("select to_regclass('public.site_metrics') as ready"))[0]
+      .ready
   )
     await initialize(db);
   return db;
@@ -165,10 +176,31 @@ export const site = cache(async (admin = false): Promise<Site> => {
  coalesce((select value from models where product=p.id),'') as model,
  coalesce((select value from documents where product=p.id),'') as document
  from products p ${admin ? "" : "where published"} order by featured desc,name`).then(
-      (x) => (result.products = product.array().parse(x)),
+      (x) =>
+        (result.products = product.array().parse(x).map(updateIllustration)),
     ),
   ]);
   if (!admin) {
+    const config = result.settings;
+    for (const key of ["email", "phone", "address", "whatsapp"] as const)
+      config[key] ||= seed.settings[key];
+    for (const c of result.categories)
+      if (
+        c.id === "paper-cups" &&
+        c.description ===
+          "Single wall, double wall, ripple and ice cream formats."
+      )
+        c.description =
+          "Compare ripple wall, single wall and double wall paper cups by size, paper weight and carton quantity.";
+    result.faq = result.faq.filter(
+      (entry: Site["faq"][number]) =>
+        entry.question !== "How are payment terms set?",
+    );
+    for (const p of result.products) {
+      p.source = "";
+      p.verification = "";
+    }
+
     result.categories = result.categories.filter((c: any) =>
       result.products.some((p: Product) => p.category === c.name),
     );

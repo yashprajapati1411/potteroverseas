@@ -1,6 +1,6 @@
 "use client";
 import { useState, useEffect } from "react";
-import { statusList } from "@/lib/schema";
+import { statusList } from "@/lib/catalogue";
 async function api(action: string, body?: unknown) {
   const r = await fetch(
     "/api/" + action,
@@ -143,7 +143,7 @@ export function Dashboard({ signedIn }: { signedIn: boolean }) {
       JSON.stringify(x).toLowerCase().includes(search.toLowerCase()),
   );
   const records: Row[] =
-    tab === "Enquiries"
+    tab === "Enquiries" || tab === "Analytics"
       ? []
       : tab === "settings"
         ? [data.admin.settings]
@@ -158,7 +158,11 @@ export function Dashboard({ signedIn }: { signedIn: boolean }) {
         </button>
       </div>
       <div className="adminNav">
-        {["Enquiries", ...Object.keys(data.admin || {})].map((k) => (
+        {[
+          "Enquiries",
+          ...(data.admin ? ["Analytics"] : []),
+          ...Object.keys(data.admin || {}),
+        ].map((k) => (
           <button
             className={tab === k ? "active" : ""}
             key={k}
@@ -173,7 +177,56 @@ export function Dashboard({ signedIn }: { signedIn: boolean }) {
         ))}
       </div>
       <strong role="status">{message}</strong>
-      {tab === "Enquiries" ? (
+      {tab === "Analytics" ? (
+        <section>
+          <div className="spread">
+            <h2>Last 30 days</h2>
+            <button
+              className="textlink"
+              onClick={() => refresh().catch((e) => say(e.message))}
+            >
+              Refresh
+            </button>
+          </div>
+          <p>
+            Visits and actions count events from visitors who allowed analytics.
+            Browser errors are counted independently. Repeated events count
+            separately.
+          </p>
+          {["Visits and actions", "Browser errors"].map((title, index) => {
+            const groups = data.metrics.filter(
+              (row: Row) => row.event.endsWith("_error") === Boolean(index),
+            );
+            return (
+              <div key={title} style={{ overflowX: "auto" }}>
+                <h3>{title}</h3>
+                {groups.length ? (
+                  <table aria-label={title}>
+                    <thead>
+                      <tr>
+                        <th>Event</th>
+                        <th>Page group</th>
+                        <th>Count</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {groups.map((row: Row) => (
+                        <tr key={row.event + "-" + row.page}>
+                          <td>{row.event.replaceAll("_", " ")}</td>
+                          <td>{row.page}</td>
+                          <td>{row.hits}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <p>No events recorded in this period.</p>
+                )}
+              </div>
+            );
+          })}
+        </section>
+      ) : tab === "Enquiries" ? (
         <>
           <div className="row">
             <input

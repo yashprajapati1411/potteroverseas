@@ -1,3 +1,5 @@
+import { units, phonePattern } from "./catalogue";
+export { units, statusList, phonePattern, links, matches } from "./catalogue";
 import { z } from "zod";
 const slug = z.string().regex(/^[a-z0-9][a-z0-9-]{0,150}$/),
   name = z.string().trim().min(1).max(250),
@@ -90,18 +92,6 @@ export type Site = {
   market: Market[];
   certificate: z.infer<typeof content.certificate>[];
 };
-export const statusList = [
-  "New",
-  "Contacted",
-  "Requirement Discussion",
-  "Quotation Sent",
-  "Sample Requested",
-  "Negotiation",
-  "Order Confirmed",
-  "Closed",
-  "Lost",
-] as const;
-export const units = ["Pieces", "Packs", "Cartons"] as const;
 const item = z.object({
   id: slug,
   variant: line,
@@ -111,6 +101,7 @@ const item = z.object({
   custom: line,
 });
 export type Item = z.infer<typeof item>;
+
 export const inquiry = z
   .object({
     type: z.enum(["Quote", "Samples", "Contact", "Catalogue"]),
@@ -118,7 +109,14 @@ export const inquiry = z
     company: name,
     email: z.email().max(254),
     country: name,
-    phone: line,
+    phone: z
+      .string()
+      .trim()
+      .max(32)
+      .regex(
+        new RegExp("^" + phonePattern + "$"),
+        "Enter a contact number with 7 to 15 digits.",
+      ),
     whatsapp: line,
     port: line,
     packaging: line,
@@ -133,39 +131,3 @@ export const inquiry = z
     (x) => x.items.length || x.message || x.type === "Catalogue",
     "Add a product or describe your requirements.",
   );
-export const links: Record<string, string> = {
-  "/": "Home",
-  "/about": "About Us",
-  "/products": "Products",
-  "/sustainability": "Sustainability",
-  "/global-trade": "Global Trade",
-  "/quality": "Quality & Certifications",
-  "/contact": "Contact Us",
-  "/industries": "Industries We Serve",
-  "/quote": "Request a Quote",
-  "/samples": "Request Samples",
-  "/catalogue": "Download Catalogue",
-  "/resources": "Resources",
-  "/faq": "Frequently Asked Questions",
-  "/privacy": "Privacy Policy",
-  "/terms": "Terms & Conditions",
-  "/sitemap": "Sitemap",
-};
-export function matches(p: Product, q: string) {
-  const norm = (s: string) => s.toLowerCase().replace(/[×x\-"\s]/g, "");
-  return norm(
-    [
-      p.name,
-      p.category,
-      ...Object.values(p.specs),
-      ...p.applications,
-      ...p.variants,
-      p.id,
-      p.id.startsWith("rectangle-container")
-        ? p.id.endsWith("lid-2")
-          ? "16 oz container lid"
-          : "16 oz container"
-        : "",
-    ].join(" "),
-  ).includes(norm(q));
-}

@@ -1,3 +1,4 @@
+import { brochure } from "@/lib/brochure";
 import { site, query } from "@/lib/db";
 import {
   PDFDocument,
@@ -12,10 +13,21 @@ export async function GET(
   _: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const { id } = await params,
-    { products, categories, settings: s } = await site(),
-    single = products.find((x) => x.id === id);
-  if (!single && id !== "catalogue") return new Response(null, { status: 404 });
+  const { id } = await params;
+  const data = await site();
+  if (id === "catalogue") {
+    return new Response(Buffer.from(await brochure(data)), {
+      headers: {
+        "Content-Type": "application/pdf",
+        "Content-Disposition":
+          'attachment; filename="Potter-Overseas-Catalogue.pdf"',
+        "Cache-Control": "public, max-age=300, stale-while-revalidate=600",
+      },
+    });
+  }
+  const { products, settings: s } = data;
+  const single = products.find((p) => p.id === id);
+  if (!single) return new Response(null, { status: 404 });
   const doc = await PDFDocument.create(),
     regular = await doc.embedFont(StandardFonts.Helvetica),
     bold = await doc.embedFont(StandardFonts.HelveticaBold),
@@ -110,106 +122,35 @@ export async function GET(
       ...fit,
     });
   }
-  if (single) {
-    start(single.name);
-    await picture(single.images[0], 42, 496, 202, 202);
-    text(single.category, 654, 21, 266, serif, olive, 286);
-    let line = "",
-      y = 622;
-    for (const word of single.description.split(" ")) {
-      if (regular.widthOfTextAtSize(line + word, 11) > 270) {
-        text(line, y, 11, 266);
-        y -= 16;
-        line = "";
-      }
-      if (y < 510) break;
-      line += word + " ";
+  start(single.name);
+  await picture(single.images[0], 42, 496, 202, 202);
+  text(single.category, 654, 21, 266, serif, olive, 286);
+  let line = "",
+    y = 622;
+  for (const word of single.description.split(" ")) {
+    if (regular.widthOfTextAtSize(line + word, 11) > 270) {
+      text(line, y, 11, 266);
+      y -= 16;
+      line = "";
     }
-    if (y >= 510) text(line, y, 11, 266, regular, green, 275);
-    y = 459;
-    for (const [label, value] of Object.entries({
-      ...single.specs,
-      Applications: single.applications.join(", "),
-      Variants: single.variants.join(", "),
-    })) {
-      if (!value) continue;
-      if (y < 88) {
-        start(single.name);
-        y = 684;
-      }
-      text(label, y, 11, 42, bold, olive, 215);
-      text(value, y, 11, 269, regular, green, 280);
-      y -= 21;
+    if (y < 510) break;
+    line += word + " ";
+  }
+  if (y >= 510) text(line, y, 11, 266, regular, green, 275);
+  y = 459;
+  for (const [label, value] of Object.entries({
+    ...single.specs,
+    Applications: single.applications.join(", "),
+    Variants: single.variants.join(", "),
+  })) {
+    if (!value) continue;
+    if (y < 88) {
+      start(single.name);
+      y = 684;
     }
-  } else {
-    page = doc.addPage([595, 842]);
-    page.drawRectangle({ x: 0, y: 0, width: 595, height: 842, color: green });
-    text(s.brand, 768, 26, 42, serif, white);
-    text("Food packaging", 626, 68, 42, serif, white);
-    text("collection", 554, 68, 42, serif, paper);
-    text(
-      products.length +
-        " PRODUCTS     /     " +
-        categories.length +
-        " COLLECTIONS",
-      489,
-      11,
-      42,
-      bold,
-      paper,
-    );
-    await picture("/hero.webp", 0, 78, 595, 336);
-    text(
-      "TABLEWARE     /     TAKEAWAY     /     FOOD SERVICE",
-      34,
-      9,
-      42,
-      bold,
-      white,
-    );
-    for (const c of categories) {
-      let list = products.filter((x) => x.category === c.name);
-      for (let i = 0; i < list.length; i++) {
-        if (i % 7 === 0) start(c.name);
-        let y = 677 - (i % 7) * 88,
-          p = list[i],
-          sp = p.specs;
-        await picture(p.images[0], 42, y - 48, 68, 68);
-        text(p.name, y, 13, 127, bold, green, 425);
-        text(
-          [
-            sp.Material,
-            sp.Dimensions,
-            sp["Top / base / height"],
-            sp.Capacity,
-            sp.Weight,
-          ]
-            .filter(Boolean)
-            .join("   /   "),
-          y - 20,
-          10,
-          127,
-          regular,
-          olive,
-          420,
-        );
-        text(
-          [
-            sp["Pieces per pack"] && sp["Pieces per pack"] + " per pack",
-            sp["Pieces per carton"] && sp["Pieces per carton"] + " per carton",
-            p.variants.join(" or "),
-          ]
-            .filter(Boolean)
-            .join("    ·    "),
-          y - 38,
-          10,
-          127,
-          regular,
-          green,
-          420,
-        );
-      }
-    }
+    text(label, y, 11, 42, bold, olive, 215);
+    text(value, y, 11, 269, regular, green, 280);
+    y -= 21;
   }
   return new Response(Buffer.from(await doc.save()), {
     headers: {

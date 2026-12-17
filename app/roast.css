@@ -1,0 +1,495 @@
+header,
+header.solid {
+  background: #f4f0ee;
+  color: #8b4739;
+  font-family: "Roboto Variable", Roboto, sans-serif;
+  border-bottom: 1px solid #9f5b4b45;
+}
+header .brand span {
+  font-family: "Roboto Variable", Roboto, sans-serif;
+  font-weight: 720;
+  letter-spacing: -0.045em;
+}
+header .brand small {
+  letter-spacing: 0.28em;
+}
+header nav a,
+header nav button {
+  font:
+    450 clamp(15px, 1.13vw, 21px) "Roboto Variable",
+    Roboto,
+    sans-serif;
+}
+header nav .active,
+header nav :is(a, button):hover {
+  color: #33140d;
+  font-weight: 630;
+}
+header nav .active:after {
+  transform: none;
+  bottom: -6px;
+}
+.tools .btn {
+  font-family: inherit;
+  font-weight: 500;
+}
+.roast {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  background: #25140e;
+  color: white;
+  overflow: hidden;
+  height: calc(var(--bar) + clamp(495px, 45vw, 910px));
+  padding: var(--bar) 0 0;
+}
+.roastPhotos,
+.roastPhotos picture,
+.roastPhotos img,
+.roastPhotos:after {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.roastPhotos {
+  top: var(--bar);
+  height: calc(100% - var(--bar));
+  overflow: hidden;
+  z-index: -1;
+}
+.roastPhotos picture {
+  opacity: 0;
+  transition: opacity 0.85s ease;
+  inset: -1%;
+  width: 102%;
+  height: 102%;
+}
+.roastPhotos picture.on {
+  opacity: 1;
+}
+.roastPhotos img {
+  object-fit: cover;
+  object-position: 52% center;
+  filter: saturate(0.83) brightness(0.91);
+}
+.roastPhotos picture + picture img {
+  object-position: center 49%;
+  filter: brightness(0.8) saturate(0.82);
+}
+.roastPhotos picture + picture:after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: linear-gradient(90deg, #1d0d07ea, #321805bc 32%, transparent 76%);
+}
+.roastPhotos:after {
+  content: "";
+  background: linear-gradient(0deg, #170c0554, transparent 17%);
+}
+.roastCopy {
+  margin-left: 7.6vw;
+  width: 38vw;
+  padding-bottom: 1vw;
+}
+.roastTag {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: clamp(10px, 0.86vw, 17px);
+  font-weight: 560;
+  letter-spacing: 0.19em;
+  color: #f4d7bf;
+  text-transform: uppercase;
+  margin-bottom: 1.5vw;
+}
+.roastTag:before {
+  content: "";
+  width: 3em;
+  height: 1px;
+  background: currentColor;
+}
+.roast .roastHeadline {
+  font-size: clamp(54px, 5.55vw, 120px);
+  font-weight: 620;
+  line-height: 1.055;
+  letter-spacing: -0.045em;
+  margin: 0 0 0.3em;
+  color: white;
+  text-wrap: initial;
+}
+.roastCopy p {
+  color: #fff3e8;
+  margin: 0 0 1.65em;
+  font-size: clamp(17px, 1.45vw, 29px);
+  line-height: 1.47;
+  max-width: 21em;
+}
+.shopBtn {
+  display: flex;
+  align-items: center;
+  width: clamp(270px, 22vw, 460px);
+  justify-content: space-between;
+  padding: 9px 10px 9px 25px;
+  min-height: 56px;
+  background: #934c3b;
+  color: white;
+  border-radius: 60px;
+  font-size: clamp(16px, 1.19vw, 25px);
+  font-weight: 510;
+}
+.shopBtn span {
+  border-radius: 100%;
+  color: #944934;
+  background: #fff9f4;
+  display: grid;
+  place-items: center;
+  width: 2.4em;
+  height: 2.4em;
+  transition: transform 0.35s;
+}
+.shopBtn:hover {
+  background: #874936;
+}
+.shopBtn:hover span {
+  transform: rotate(-32deg);
+}
+.roastNav {
+  position: absolute;
+  bottom: 2.5%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+}
+.roastNav button {
+  width: 42px;
+  height: 44px;
+  color: white;
+}
+.roastNav .dot {
+  width: 26px;
+}
+.roastNav .dot:after {
+  display: block;
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 30px;
+  background: #ffffff70;
+  transition: width 0.4s;
+  margin: auto;
+}
+.roastNav .dot[aria-pressed="true"]:after {
+  width: 22px;
+  background: #fff;
+}
+.cupRange:not(.compact) {
+  padding-block: clamp(50px, 5.4vw, 116px);
+  background: #f8f3ef;
+}
+.cupRange h2 {
+  margin: 0;
+}
+.cupChoices {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2.1vw;
+  margin-top: 2.5vw;
+}
+.cupChoices a {
+  display: block;
+}
+.cupImage {
+  overflow: hidden;
+  border-radius: 18px;
+  background: #eddbc8;
+}
+.cupImage img {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1.14;
+  transition: transform 0.9s cubic-bezier(0.22, 0.8, 0.35, 1);
+  filter: saturate(0.78);
+}
+.cupChoices h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  color: var(--ink);
+  margin: 0.85em 0 0.3em;
+  font-size: clamp(21px, 1.75vw, 40px);
+}
+.cupChoices p {
+  margin: 0;
+}
+.cupChoices svg {
+  color: var(--green);
+  transition: transform 0.3s;
+}
+.cupChoices a:hover svg {
+  transform: translate(3px, -3px);
+}
+.cupChoices a:hover img {
+  transform: scale(1.065);
+}
+.compact .cupChoices {
+  margin: 0 0 16px;
+  gap: 1.3vw;
+}
+.compact .cupChoices a {
+  display: flex;
+  align-items: center;
+  gap: 1.35vw;
+  background: var(--tone);
+  border-radius: 15px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+}
+.compact .cupChoices :is(a:hover, a[aria-current]) {
+  border-color: var(--green);
+  background: #f4e2d8;
+}
+.compact h3 {
+  font-size: clamp(15px, 1.45vw, 24px);
+  margin: 0;
+}
+.compact .cupImage {
+  width: 34%;
+  border-radius: 0;
+}
+.cupLinks {
+  margin-bottom: 30px;
+  font-size: 14px;
+  color: #854535;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.world {
+  background: radial-gradient(ellipse at 25% 45%, #4a3026, #211610 67%);
+  padding-block: 4vw;
+}
+.world .row {
+  margin-bottom: 15px;
+}
+.world .textlink,
+.dark .outline {
+  color: #fae7d7;
+  border-color: #fff8;
+}
+.world small {
+  color: #e1cbbd;
+  display: block;
+  margin-bottom: 22px;
+}
+.earth {
+  max-width: 620px;
+  margin: auto;
+}
+.material {
+  background: linear-gradient(110deg, #f3ece6, #ebdfd2);
+  overflow: hidden;
+}
+.fibreArt {
+  isolation: isolate;
+  position: relative;
+  aspect-ratio: 1.17;
+  overflow: hidden;
+  border-radius: 22px;
+  background: radial-gradient(ellipse at 70% 34%, #835a44, #3b2319 78%);
+}
+.fibreArt img,
+.fibreArt .plateCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transition: opacity 0.6s;
+}
+.fibreArt img {
+  filter: brightness(0.73) saturate(0.72);
+}
+.fibreArt.ready img {
+  opacity: 0;
+}
+.fibreArt button {
+  position: absolute;
+  z-index: 1;
+  bottom: 15px;
+  right: 15px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid #fff7;
+  color: #fff;
+  background: #2d1b146b;
+}
+.fibreArt button svg {
+  width: 17px;
+}
+@media (min-width: 701px) and (max-width: 1100px) {
+  .roast {
+    height: calc(var(--bar) + 55vw);
+  }
+  .roastPhotos img {
+    object-position: 45% 50%;
+  }
+  .roastCopy {
+    margin-left: 5vw;
+    width: 40vw;
+  }
+  .roast .roastHeadline {
+    font-size: 5.8vw;
+  }
+  .roastCopy p {
+    font-size: 1.8vw;
+  }
+  .shopBtn {
+    width: 26vw;
+    font-size: 1.6vw;
+    min-height: 0;
+    padding: 6px 7px 6px 17px;
+  }
+  .roastNav {
+    bottom: 1%;
+  }
+}
+@media (max-width: 700px) {
+  .roast {
+    height: auto;
+    display: block;
+    background: linear-gradient(115deg, #20100a, #452414);
+    padding: calc(var(--bar) + 36px) var(--gutter) min(73vw, 430px);
+  }
+  .roastPhotos {
+    top: auto;
+    bottom: 0;
+    height: min(83vw, 500px);
+    mask-image: linear-gradient(transparent, #000 17%);
+  }
+  .roastPhotos img {
+    object-position: 99% center;
+  }
+  .roastPhotos picture + picture:after {
+    background: linear-gradient(#1d0d07a6, transparent 40%);
+  }
+  .roastPhotos:after {
+    background: linear-gradient(0deg, #140904a6, transparent 18%);
+  }
+  .roastCopy {
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+  .roastTag {
+    margin-bottom: 15px;
+    font-size: 10px;
+  }
+  .roast .roastHeadline {
+    font-size: clamp(44px, 11.7vw, 65px);
+    line-height: 1.03;
+  }
+  .roastCopy p {
+    font-size: 16px;
+    max-width: 23em;
+    margin-bottom: 21px;
+  }
+  .shopBtn {
+    width: 245px;
+    min-height: 46px;
+    padding: 6px 7px 6px 20px;
+    font-size: 15px;
+  }
+  .roastNav {
+    bottom: 0;
+  }
+  .roastNav .dot:after {
+    height: 7px;
+    width: 7px;
+  }
+  .cupChoices {
+    gap: 10px;
+    margin-top: 24px;
+  }
+  .cupRange:not(.compact) .cupChoices {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .cupChoices a {
+    display: flex;
+    gap: 5vw;
+    align-items: center;
+  }
+  .cupChoices h3 {
+    font-size: 19px;
+    margin: 0 0 5px;
+  }
+  .cupChoices svg {
+    width: 18px;
+  }
+  .cupChoices p {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .cupImage {
+    width: 34%;
+    flex: none;
+    border-radius: 12px;
+  }
+  .cupImage img {
+    aspect-ratio: 1;
+  }
+  .compact .cupChoices a {
+    display: block;
+    border-radius: 10px;
+  }
+  .compact .cupImage {
+    width: 100%;
+  }
+  .compact h3 {
+    font-size: clamp(12px, 3.3vw, 16px);
+    margin: 10px 0;
+    justify-content: center;
+    letter-spacing: -0.025em;
+  }
+  .compact svg {
+    display: none;
+  }
+  .cupRange .spread .textlink {
+    font-size: 13px;
+  }
+  .cupRange h2 {
+    font-size: 30px;
+  }
+  .world {
+    padding-block: 42px;
+  }
+  .world .stage {
+    max-width: 330px;
+  }
+  .material h2,
+  .world h2,
+  .pad h2 {
+    font-size: clamp(31px, 8.6vw, 45px);
+  }
+  .tools .btn {
+    white-space: nowrap;
+  }
+}
+@media (max-width: 370px) {
+  .tools .btn {
+    font-size: 10px;
+    padding: 0 8px;
+  }
+  .tools {
+    gap: 10px;
+  }
+  header {
+    gap: 6px;
+  }
+  .brand span {
+    font-size: 22px;
+  }
+}

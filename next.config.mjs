@@ -8,16 +8,36 @@ export default {
   devIndicators: false,
   poweredByHeader: false,
   serverExternalPackages: ["pg", "@electric-sql/pglite", "sharp"],
-  outputFileTracingIncludes: { "/*": ["./db/*.sql", "./public/*.webp"] },
+  outputFileTracingIncludes: {
+    "/*": ["./db/*.sql", "./public/*.webp", "./public/mark.svg"],
+  },
   async headers() {
     return [
       {
+        source: "/:file([a-zA-Z0-9-]+\\.(?:webp|png|jpg|svg))",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+      {
+        source: "/admin/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+      {
         source: "/:path*",
         headers: Object.entries({
+          "Strict-Transport-Security": "max-age=31536000",
           "X-Content-Type-Options": "nosniff",
           "X-Frame-Options": "SAMEORIGIN",
           "Referrer-Policy": "strict-origin-when-cross-origin",
-          "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+          "Permissions-Policy":
+            "camera=(), microphone=(), geolocation=(), payment=()",
           "Content-Security-Policy":
             "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' " +
             (process.env.NODE_ENV === "development" ? "'unsafe-eval' " : "") +

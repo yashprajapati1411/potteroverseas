@@ -16,8 +16,10 @@ import {
   Rotate3D,
   X,
 } from "lucide-react";
-import { matches, type Product, type Category } from "@/lib/schema";
+import { matches, type Product, type Category } from "@/lib/catalogue";
 import { Actions, Dialog, url, useShop, track } from "./shell";
+import { CupRange } from "./cup-range";
+import { inCollection, type CupStyle } from "@/lib/cups";
 import { Stage } from "./stage";
 export function Card({
   p,
@@ -31,13 +33,13 @@ export function Card({
     <article className="card">
       <div className="cardimg">
         <Link href={url(p)}>
-          <img
-            src={p.images[0]}
-            alt={p.category + " collection"}
-            loading="lazy"
-          />
+          <img src={p.images[0]} alt={p.name} loading="lazy" decoding="async" />
         </Link>
-        <button className="peek" onClick={() => quick(p)}>
+        <button
+          aria-label={"Quick View — " + p.name}
+          className="peek"
+          onClick={() => quick(p)}
+        >
           Quick View <ZoomIn size={16} />
         </button>
       </div>
@@ -52,7 +54,11 @@ export function Card({
         {[p.specs.Dimensions, p.specs.Capacity].filter(Boolean).join(" · ")}
       </small>
       <div className="spread">
-        <Link className="textlink" href={url(p)}>
+        <Link
+          aria-label={"View specifications for " + p.name}
+          className="textlink"
+          href={url(p)}
+        >
           View specifications <ArrowUpRight />
         </Link>
         {items.some((i) => i.id === p.id) ? (
@@ -114,9 +120,11 @@ export function Shelf({
 }
 export function Catalog({
   category,
+  style,
   initial,
 }: {
   category?: Category;
+  style?: CupStyle;
   initial: string;
 }) {
   const { products, categories } = useShop();
@@ -127,9 +135,7 @@ export function Catalog({
     [expanded, expand] = useState(false),
     [compare, choose] = useState<Product[]>([]),
     [show, toggle] = useState(false);
-  const base = products.filter(
-    (p) => !category || p.category === category.name,
-  );
+  const base = products.filter((p) => inCollection(p, category?.name, style));
   const keys = [
     "Material",
     "Dimensions",
@@ -167,6 +173,7 @@ export function Catalog({
     );
   return (
     <section className="catalog wrap">
+      {category?.id === "paper-cups" && <CupRange compact active={style} />}
       <div className="cats">
         {[{ name: "All Products", id: "" }, ...categories].map((c) => (
           <Link
@@ -253,7 +260,9 @@ export function Catalog({
         </div>
       )}
       <div className="spread">
-        <p aria-live="polite">{result.length} products</p>
+        <h2 className="catalogCount" aria-live="polite">
+          {result.length} products
+        </h2>
         <button
           className="textlink"
           onClick={() => {
@@ -340,7 +349,26 @@ export function Catalog({
     </section>
   );
 }
-export function Detail({ p }: { p: Product }) {
+function similarity(p: Product, other: Product) {
+  const size = (name: string) =>
+    name.match(/^\d+(?: × \d+)*(?:-inch| oz| ml)?/)?.[0];
+  return (
+    Number(!!size(p.name) && size(p.name) === size(other.name)) * 4 +
+    Number(!!p.specs.Capacity && p.specs.Capacity === other.specs.Capacity) *
+      2 +
+    Number(
+      !!p.specs.Compartments &&
+        p.specs.Compartments === other.specs.Compartments,
+    )
+  );
+}
+export function Detail({
+  p,
+  children,
+}: {
+  p: Product;
+  children?: React.ReactNode;
+}) {
   const { products, add } = useShop(),
     [img, set] = useState(p.images[0]),
     [zoom, open] = useState(false),
@@ -349,7 +377,7 @@ export function Detail({ p }: { p: Product }) {
     gallery = [...p.images];
   if (p.images[0] === "/box.webp") gallery.push("/boxes.webp");
   if (p.images[0] === "/plate.webp") gallery.push("/plates.webp");
-  if (p.specs.Material === "Sugarcane bagasse") gallery.push("/fibre.webp");
+  if (p.images[0] === "/plate.webp") gallery.push("/fibre.webp");
   let canView =
     !!p.model ||
     (p.specs.Shape === "Round" &&
@@ -364,15 +392,24 @@ export function Detail({ p }: { p: Product }) {
               <Stage kind="product" product={p} />
             ) : (
               <button aria-label="Enlarge image" onClick={() => open(true)}>
-                <img src={img} alt={p.category + " reference illustration"} />
+                <img
+                  src={img}
+                  fetchPriority="high"
+                  alt={
+                    img === "/fibre.webp"
+                      ? "Sugarcane fibre and plates"
+                      : p.name + " illustration"
+                  }
+                />
                 <ZoomIn />
               </button>
             )}
           </div>
           <div className="row thumbs">
-            {gallery.map((src) => (
+            {gallery.map((src, index) => (
               <button
-                aria-label="Show image"
+                aria-label={"Show image " + (index + 1)}
+                aria-pressed={!model && img === src}
                 key={src}
                 onClick={() => {
                   show(false);
@@ -400,7 +437,7 @@ export function Detail({ p }: { p: Product }) {
           <h1>{p.name}</h1>
           <p>{p.description}</p>
           <Actions p={p} />
-          <h3>Technical specifications</h3>
+          <h2 className="subhead">Technical specifications</h2>
           <table>
             <tbody>
               {Object.entries({
@@ -425,7 +462,7 @@ export function Detail({ p }: { p: Product }) {
           </a>
           {compatible.length > 0 && (
             <>
-              <h3>Matching formats</h3>
+              <h2 className="subhead">Matching formats</h2>
               {compatible.map((x) => (
                 <Link key={x.id} className="textlink" href={url(x)}>
                   {x.name}
@@ -437,16 +474,17 @@ export function Detail({ p }: { p: Product }) {
           )}
         </div>
       </section>
+      {children}
       {zoom && (
         <Dialog title={p.name} close={() => open(false)}>
-          <img className="zoom" src={img} alt={p.category} />
+          <img className="zoom" src={img} alt={p.name} />
         </Dialog>
       )}
       <Shelf
         title="Related products"
-        related={products.filter(
-          (x) => x.category === p.category && x.id !== p.id,
-        )}
+        related={products
+          .filter((x) => x.category === p.category && x.id !== p.id)
+          .sort((a, b) => similarity(p, b) - similarity(p, a))}
       />
     </>
   );

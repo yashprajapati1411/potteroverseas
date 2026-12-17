@@ -29,7 +29,8 @@ create table if not exists subscribers(email text primary key,created_at timesta
 create table if not exists audit(id bigserial primary key,actor text,action text,subject text,created_at timestamptz default now());
 create table if not exists limits(key text primary key,hits int,until_time timestamptz);
 create table if not exists outbox(ref text references enquiries on delete cascade,recipient text,sent_at timestamptz,primary key(ref,recipient));
+create table if not exists site_metrics(day date not null default current_date,event text not null,page text not null,hits bigint not null default 1,primary key(day,event,page));
 do $$ declare t text; begin
-foreach t in array array['categories','products','specifications','variants','applications','images','models','documents','accessories','assets','faq','article','market','certificate','settings','roles','staff','sessions','customers','enquiries','enquiry_items','sample_requests','subscribers','audit','limits','outbox'] loop
+foreach t in array array['categories','products','specifications','variants','applications','images','models','documents','accessories','assets','faq','article','market','certificate','settings','roles','staff','sessions','customers','enquiries','enquiry_items','sample_requests','subscribers','audit','limits','outbox','site_metrics'] loop
 execute format('alter table %I enable row level security',t);
 end loop; end $$;
