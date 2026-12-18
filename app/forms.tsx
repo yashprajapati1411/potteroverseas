@@ -12,6 +12,7 @@ export function Enquiry({
   const { items, setItems, products, add, settings: s } = useShop();
   const [pending, set] = useState(false),
     [error, fail] = useState(""),
+    [salesPending, showPending] = useState(false),
     [ref, success] = useState("");
   const basket = ["Quote", "Samples"].includes(type);
   function change(index: number, extra: Partial<Item>) {
@@ -39,6 +40,22 @@ export function Enquiry({
           Keep reference <strong>{ref}</strong> for your correspondence with{" "}
           {s.brand}.
         </p>
+        {salesPending && (
+          <p role="status">
+            Your request is saved. The email notification to our sales team is
+            pending. For urgent enquiries, email{" "}
+            <a
+              className="textlink"
+              href={
+                "mailto:contact@potteroverseas.com?subject=" +
+                encodeURIComponent("Enquiry " + ref)
+              }
+            >
+              contact@potteroverseas.com
+            </a>{" "}
+            with your reference.
+          </p>
+        )}
         <Link className="btn" href="/products">
           Browse products <ArrowRight />
         </Link>
@@ -70,6 +87,7 @@ export function Enquiry({
             json = await r.json();
           if (!r.ok) fail(json.error);
           else {
+            showPending(json.salesPending === true);
             success(json.ref);
             if (basket) setItems([]);
             track(type === "Samples" ? "sample_request" : "enquiry_submission");

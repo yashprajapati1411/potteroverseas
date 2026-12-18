@@ -98,7 +98,7 @@ export function Dashboard({ signedIn }: { signedIn: boolean }) {
   async function run(action: string, body: unknown) {
     say("Working…");
     try {
-      await api(action, body);
+      const outcome = await api(action, body);
       if (["login", "logout"].includes(action)) {
         location.reload();
         return;
@@ -106,7 +106,7 @@ export function Dashboard({ signedIn }: { signedIn: boolean }) {
       await refresh();
       say(
         action === "retry"
-          ? "Checked pending notifications. Unsent messages stay in the queue."
+          ? outcome.issue || "No pending notifications remain for this enquiry."
           : "Saved",
       );
       if (action === "delete") select("");
@@ -157,6 +157,12 @@ export function Dashboard({ signedIn }: { signedIn: boolean }) {
           Sign out
         </button>
       </div>
+      {data.mailIssue && (
+        <p role="alert">
+          Outgoing email is disabled. {data.mailIssue} After configuration,
+          retry pending emails below.
+        </p>
+      )}
       <div className="adminNav">
         {[
           "Enquiries",
@@ -256,6 +262,11 @@ export function Dashboard({ signedIn }: { signedIn: boolean }) {
             <details key={r.ref}>
               <summary>
                 {r.ref} · {r.company} · {r.type} · {r.status}
+                {r.sales_pending
+                  ? " · Sales email pending"
+                  : Number(r.pending) > 0
+                    ? " · Customer receipt pending"
+                    : ""}
               </summary>
               <p>
                 {r.created_at} · {r.name} · {r.email} · {r.country} · {r.phone}{" "}

@@ -10,6 +10,7 @@ import { matches } from "../lib/schema";
 async function test() {
   delete process.env.DATABASE_URL;
   delete process.env.RESEND_API_KEY;
+  delete process.env.MAIL_FROM;
   delete process.env.VERCEL;
   process.env.PG_LOCAL = "memory://";
   const db = await database();
@@ -114,8 +115,11 @@ async function test() {
     ])
       assert.equal((await send("enquiry", bad)).status, 400);
     assert.equal((await query("select * from customers")).length, 0);
-    for (const type of ["Quote", "Samples"])
-      assert.ok((await (await send("enquiry", { ...form, type })).json()).ref);
+    for (const type of ["Quote", "Samples"]) {
+      const saved = await (await send("enquiry", { ...form, type })).json();
+      assert.ok(saved.ref);
+      assert.equal(saved.salesPending, true);
+    }
     assert.equal((await query("select * from enquiry_items")).length, 4);
     assert.equal((await query("select * from sample_requests")).length, 2);
     assert.equal((await query("select * from outbox")).length, 4);
@@ -127,11 +131,11 @@ async function test() {
     try {
       globalThis.fetch = async (_url, options) => {
         requests.push(JSON.parse(String(options?.body)));
-        return new Response("{}", { status: 200 });
+        return Response.json({ id: "mock-message" });
       };
       process.env.RESEND_API_KEY = "test-only";
       process.env.MAIL_FROM = "noreply@example.invalid";
-      await notify(ref);
+      assert.equal((await notify(ref)).salesPending, false);
       await notify(ref);
       assert.equal(requests.length, 2);
       const sale = requests.find(
@@ -152,6 +156,43 @@ async function test() {
         receipt.text.includes(ref) && !receipt.text.includes(form.phone),
       );
       assert.equal(receipt.reply_to, "contact@potteroverseas.com");
+      assert.equal(requests[0], sale);
+      const attempts: { key: string | null; to: string }[] = [];
+      let responses = [403, 503, 200, 422, 200, 200, 200];
+      globalThis.fetch = async (_url, options) => {
+        const body = JSON.parse(String(options?.body));
+        attempts.push({
+          key: new Headers(options?.headers).get("Idempotency-Key"),
+          to: body.to[0],
+        });
+        const status = responses.shift()!;
+        return Response.json(
+          status === 200 ? { id: "mock-id" } : { error: "mock" },
+          { status },
+        );
+      };
+      const failed = await (await send("enquiry", form)).json();
+      assert.ok(failed.ref && failed.salesPending);
+      assert.equal(attempts.length, 1);
+      assert.equal(attempts[0].to, "contact@potteroverseas.com");
+      assert.equal(attempts[0].key, failed.ref + "-sales");
+      const recovered = await notify(failed.ref);
+      assert.equal(recovered.salesPending, false);
+      assert.match(recovered.issue, /Customer receipt pending/);
+      assert.deepEqual(attempts[1], attempts[0]);
+      assert.deepEqual(attempts[2], attempts[0]);
+      assert.equal(attempts[3].to, form.email);
+      assert.equal((await notify(failed.ref)).issue, "");
+      assert.equal(attempts[4].to, form.email);
+      const confirmed = await (await send("enquiry", form)).json();
+      assert.ok(confirmed.ref);
+      assert.equal(confirmed.salesPending, false);
+      assert.equal(attempts[5].to, "contact@potteroverseas.com");
+      assert.equal(attempts[6].to, form.email);
+      assert.equal(responses.length, 0);
+      console.log(
+        "Quote submission, rejected sender, transient retry and separate receipt recovery passed",
+      );
     } finally {
       globalThis.fetch = realFetch;
       delete process.env.RESEND_API_KEY;

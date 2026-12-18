@@ -1,7 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { database, query, saveProducts, site, tables } from "@/lib/db";
-import { login, logout, limit, identity, notify } from "@/lib/security";
+import {
+  login,
+  logout,
+  limit,
+  identity,
+  notify,
+  mailSetupIssue,
+} from "@/lib/security";
 import {
   inquiry,
   category,
@@ -18,7 +25,7 @@ const fail = (error: string, status = 400) =>
 type Params = { params: Promise<{ action: string }> };
 async function inbox() {
   return query(
-    "select e.*,c.name,c.company,c.email,c.phone,c.whatsapp,c.country,coalesce((select json_agg(i) from enquiry_items i where i.ref=e.ref),'[]') items,(select count(*) from outbox o where o.ref=e.ref and sent_at is null) pending from enquiries e join customers c on e.customer=c.id order by e.created_at desc",
+    "select e.*,c.name,c.company,c.email,c.phone,c.whatsapp,c.country,coalesce((select json_agg(i) from enquiry_items i where i.ref=e.ref),'[]') items,exists(select 1 from outbox o where o.ref=e.ref and recipient='sales' and sent_at is null) sales_pending,(select count(*) from outbox o where o.ref=e.ref and sent_at is null) pending from enquiries e join customers c on e.customer=c.id order by e.created_at desc",
   );
 }
 export async function GET(_: Request, { params }: Params) {
@@ -28,6 +35,7 @@ export async function GET(_: Request, { params }: Params) {
   return result({
     user,
     enquiries: await inbox(),
+    mailIssue: mailSetupIssue(),
     metrics:
       user.role === "admin"
         ? await query(
@@ -251,12 +259,15 @@ export async function POST(req: Request, { params }: Params) {
           [ref],
         );
       });
-      await notify(ref).catch(() => console.error("Notification pending"));
-      return result({ ref });
+      const delivery = await notify(ref).catch(() => {
+        console.error("Notification pending", ref);
+        return { salesPending: true };
+      });
+      return result({ ref, salesPending: delivery.salesPending });
     }
     if (action === "retry") {
-      await notify(z.string().max(32).parse(body.ref));
-      return result();
+      const delivery = await notify(z.string().max(32).parse(body.ref));
+      return result(delivery);
     }
     await (
       await database()

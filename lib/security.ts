@@ -50,41 +50,83 @@ export async function limit(key: string, max: number) {
   );
   return result.hits <= max;
 }
+export function mailSetupIssue() {
+  if (!process.env.RESEND_API_KEY?.trim())
+    return "Set RESEND_API_KEY on the server.";
+  if (!process.env.MAIL_FROM?.trim())
+    return "Set MAIL_FROM to a verified sender on the server.";
+  return "";
+}
+
 export async function notify(ref: string) {
-  const { RESEND_API_KEY, MAIL_FROM } = process.env;
-  if (!RESEND_API_KEY || !MAIL_FROM) return;
+  const issue = mailSetupIssue();
+  if (issue) {
+    console.error("Enquiry email pending", ref, issue);
+    return { salesPending: true, issue };
+  }
+  const key = process.env.RESEND_API_KEY!.trim(),
+    from = process.env.MAIL_FROM!.trim();
   const rows = await query(
     `select o.recipient,e.ref,e.type,e.details,c.name,c.company,c.email,c.country,c.phone,c.whatsapp,
         coalesce((select json_agg(json_build_object('name',i.name,'quantity',i.quantity,'unit',i.unit,'variant',i.variant,'sample',i.sample,'custom',i.custom) order by i.id)
           from enquiry_items i where i.ref=e.ref),'[]') as items
       from outbox o join enquiries e using(ref) join customers c on e.customer=c.id
-      where e.ref=$1 and o.sent_at is null`,
+      where e.ref=$1 and o.sent_at is null order by case when o.recipient='sales' then 0 else 1 end`,
     [ref],
   );
   for (const row of rows) {
     const sales = row.recipient === "sales";
-    try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: "Bearer " + RESEND_API_KEY,
-          "Content-Type": "application/json",
-          "Idempotency-Key": ref + "-" + row.recipient,
-        },
-        signal: AbortSignal.timeout(6000),
-        body: JSON.stringify({
-          from: MAIL_FROM,
-          ...enquiryMail(row, sales),
-        }),
-      });
-      if (res.ok)
-        await query(
-          "update outbox set sent_at=now() where ref=$1 and recipient=$2",
-          [ref, row.recipient],
-        );
-      else console.error("Mail provider status", res.status);
-    } catch {
-      console.error("Mail delivery pending");
+    const body = JSON.stringify({ from, ...enquiryMail(row, sales) });
+    let failure = "";
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let retryable = true;
+      try {
+        const res = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: "Bearer " + key,
+            "Content-Type": "application/json",
+            "Idempotency-Key": ref + "-" + row.recipient,
+          },
+          signal: AbortSignal.timeout(5000),
+          body,
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok && typeof data?.id === "string" && data.id.trim()) {
+          failure = "";
+          break;
+        }
+        retryable = res.status === 429 || res.status >= 500 || res.ok;
+        failure = res.ok
+          ? "Email provider returned no message ID."
+          : "Resend returned HTTP " +
+            res.status +
+            ". " +
+            ([401, 403].includes(res.status)
+              ? "Check API key permissions and domain verification."
+              : res.status === 422
+                ? "Check the sender and recipient addresses."
+                : "Check Resend logs before retrying.");
+      } catch {
+        failure = "No response from Resend. Check the provider logs and retry.";
+      }
+      if (!retryable || attempt === 1) break;
+      await new Promise((resolve) => setTimeout(resolve, 1100));
     }
+    if (failure) {
+      console.error("Enquiry email pending", ref, row.recipient, failure);
+      return {
+        salesPending: sales,
+        issue:
+          (sales
+            ? "Sales notification pending. "
+            : "Customer receipt pending. ") + failure,
+      };
+    }
+    await query(
+      "update outbox set sent_at=now() where ref=$1 and recipient=$2 and sent_at is null",
+      [ref, row.recipient],
+    );
   }
+  return { salesPending: false, issue: "" };
 }
