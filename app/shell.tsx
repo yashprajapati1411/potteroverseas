@@ -23,6 +23,7 @@ import {
 } from "@/lib/catalogue";
 import { preference, track, report } from "./telemetry";
 import Script from "next/script";
+import { Analytics } from "@vercel/analytics/next";
 type Shop = Site & {
   items: Item[];
   setItems: (i: Item[]) => void;
@@ -537,6 +538,15 @@ export function Shell({
             </button>
           </div>
         </aside>
+      )}
+      {!admin && (
+        <Analytics
+          beforeSend={(event) =>
+            new URL(event.url, location.origin).pathname.startsWith("/admin")
+              ? null
+              : event
+          }
+        />
       )}
       {consent === "yes" &&
         !admin &&
