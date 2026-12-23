@@ -23,6 +23,13 @@ export default async function Layout({
 }: {
   children: React.ReactNode;
 }) {
+  // Public stream already associated with the live site's GTM container.
+  // Keep previews and local builds isolated unless explicitly configured.
+  const id = (
+    process.env.GA_ID?.trim() ||
+    process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim() ||
+    (process.env.VERCEL_ENV === "production" ? "G-5ZEKNBYPQC" : "")
+  ).toUpperCase();
   const data = await site();
   const { settings: s } = data;
   return (
@@ -42,9 +49,7 @@ export default async function Layout({
         <Shell
           data={data}
           ga={
-            /^G-[A-Z0-9]{4,20}$/.test(process.env.GA_ID || "")
-              ? process.env.GA_ID
-              : undefined
+            /^G-[A-Z0-9]{4,20}$/.test(id) && !/^G-X+$/.test(id) ? id : undefined
           }
           gtm={
             /^GTM-[A-Z0-9]{4,20}$/.test(process.env.GTM_ID || "")

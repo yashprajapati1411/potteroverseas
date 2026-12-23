@@ -364,7 +364,6 @@ export function CTA() {
           <a
             className="textlink"
             href={"https://wa.me/" + s.whatsapp}
-            onClick={() => track("whatsapp_click")}
           >
             WhatsApp Enquiry
           </a>

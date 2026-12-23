@@ -183,8 +183,34 @@ export function Shell({
     setQ("");
   }, [path]);
   const admin = path.startsWith("/admin");
+  const lastView = useRef<string | null>(null);
   useEffect(() => {
     if (admin || consent !== "yes") return;
+    function click(e: MouseEvent) {
+      if (!(e.target instanceof Element)) return;
+      const link = e.target.closest("a[href]");
+      if (!(link instanceof HTMLAnchorElement)) return;
+      if (link.protocol === "mailto:") track("email_click");
+      else if (
+        ["wa.me", "api.whatsapp.com", "web.whatsapp.com"].includes(
+          link.hostname,
+        ) ||
+        link.protocol === "whatsapp:"
+      )
+        track("whatsapp_click");
+      else if (link.origin === location.origin && link.pathname === "/quote")
+        track("quote_click");
+    }
+    document.addEventListener("click", click, true);
+    return () => document.removeEventListener("click", click, true);
+  }, [admin, consent]);
+  useEffect(() => {
+    if (admin || consent !== "yes") {
+      lastView.current = null;
+      return;
+    }
+    if (lastView.current === path) return;
+    lastView.current = path;
     window.dataLayer ||= [];
     if (ga && !window.gtag) {
       window.gtag = function () {

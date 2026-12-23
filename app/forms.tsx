@@ -90,7 +90,11 @@ export function Enquiry({
             showPending(json.salesPending === true);
             success(json.ref);
             if (basket) setItems([]);
-            track(type === "Samples" ? "sample_request" : "enquiry_submission");
+            if (json.ref) {
+              track(type === "Samples" ? "sample_request" : "enquiry_submission");
+              if (type === "Quote") track("quote_request");
+              if (type === "Contact") track("contact_form_submit");
+            }
             window.scrollTo(0, 0);
           }
         } catch {
