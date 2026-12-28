@@ -36,9 +36,14 @@ export { track };
 export const url = (p: Product) => "/products/" + p.id;
 export function Brand() {
   const { settings: s } = useShop();
+  const [first, ...rest] = s.brand.split(" ");
   return (
     <Link href="/" className="brand" aria-label={s.brand + " home"}>
       <img src="/potter-logo.png" alt="" />
+      <span>
+        {first}
+        <small>{rest.join(" ")}</small>
+      </span>
     </Link>
   );
 }
