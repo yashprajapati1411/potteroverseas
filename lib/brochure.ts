@@ -339,12 +339,10 @@ export async function brochure(data: Site) {
     }
     page.drawImage(img, { x, y: H - y - h, width: w, height: h });
   }
-  const logoPaths = [
-    ...readFileSync("public/mark.svg", "utf8").matchAll(/<path d="([^"]+)"/g),
-  ].map((m) => m[1]);
-  function mark(x: number, y: number, width: number, color = rust) {
-    for (const path of logoPaths)
-      page.drawSvgPath(path, { x, y: H - y, scale: width / 58, color });
+  const logo = await doc.embedPng(readFileSync("public/potter-logo.png"));
+  function mark(x: number, y: number, width: number, darkBackground = false) {
+    if (darkBackground) rect(x, y, width, width);
+    page.drawImage(logo, { x, y: H - y - width, width, height: width });
   }
   function footer(n: number) {
     line(36, 791, 559);
@@ -366,7 +364,7 @@ export async function brochure(data: Site) {
 
   // Cover
   await picture("/brochure.webp", 0, 0, W, H);
-  mark(W / 2 - 18, 46, 36, peach);
+  mark(W / 2 - 18, 46, 36, true);
   type(s.brand, W / 2, 107, 24, serif, paper, 460, "center");
   line(W / 2 - 23, 145, W / 2 + 23, peach, 1);
   type("Food packaging", W / 2, 225, 76, serif, paper, 510, "center");
@@ -607,7 +605,7 @@ export async function brochure(data: Site) {
   page = pages.at(-1)!;
   rect(0, 0, W, H, ink);
   await picture("/coffee-bar.webp", 0, 0, W, 290);
-  mark(35, 320, 29, peach);
+  mark(35, 320, 29, true);
   type(s.brand, 76, 342, 19, serif, paper, 462);
   type("Request a", 34, 424, 59, serif, paper);
   type("quotation.", 34, 486, 65, italic, peach);

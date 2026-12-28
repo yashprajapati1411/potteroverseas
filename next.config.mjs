@@ -9,7 +9,7 @@ export default {
   poweredByHeader: false,
   serverExternalPackages: ["pg", "@electric-sql/pglite", "sharp"],
   outputFileTracingIncludes: {
-    "/*": ["./db/*.sql", "./public/*.webp", "./public/mark.svg"],
+    "/*": ["./db/*.sql", "./public/*.webp", "./public/potter-logo.png"],
   },
   async headers() {
     return [

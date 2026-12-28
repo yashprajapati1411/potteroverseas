@@ -229,7 +229,7 @@ export default async function Page({ params, searchParams }: Props) {
         ? Object.values(s.social)
         : undefined,
       url: origin,
-      logo: origin + (s.logo || "/mark.svg"),
+      logo: origin + "/potter-logo.png",
     },
   ];
   graph.push({
