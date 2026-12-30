@@ -8,6 +8,37 @@ import * as seed from "./seed";
 import products from "../data/products.json";
 import legacyImages from "../data/legacy-images.json";
 
+import previousSpecs from "../data/previous-specs.json";
+
+// Existing databases seed only once. Apply the catalogue revision to known
+// defaults on read without writing on requests or replacing staff edits.
+const currentProducts = new Map<string, Product>(
+  product
+    .array()
+    .parse(products)
+    .map((p) => [p.id, p]),
+);
+const previous: Record<
+  string,
+  { name?: string; description?: string; specs: Record<string, string | null> }
+> = previousSpecs;
+export function currentName(id: string, name: string) {
+  return previous[id]?.name === name
+    ? (currentProducts.get(id)?.name ?? name)
+    : name;
+}
+export function applyCatalogueRevision(p: Product) {
+  const old = previous[p.id],
+    current = currentProducts.get(p.id);
+  if (!old || !current || current.category !== p.category) return p;
+  p.name = currentName(p.id, p.name);
+  if (p.description === old.description) p.description = current.description;
+  for (const [key, value] of Object.entries(old.specs)) {
+    if ((p.specs[key] ?? null) === value) p.specs[key] = current.specs[key];
+  }
+  return p;
+}
+
 const replacements = new Map(products.map((p) => [p.id, p.images[0]]));
 function updateIllustration(p: Product) {
   // Replace only known old stock images. Preserve staff-uploaded media.
@@ -177,7 +208,11 @@ export const site = cache(async (admin = false): Promise<Site> => {
  coalesce((select value from documents where product=p.id),'') as document
  from products p ${admin ? "" : "where published"} order by featured desc,name`).then(
       (x) =>
-        (result.products = product.array().parse(x).map(updateIllustration)),
+        (result.products = product
+          .array()
+          .parse(x)
+          .map(applyCatalogueRevision)
+          .map(updateIllustration)),
     ),
   ]);
   if (!admin) {

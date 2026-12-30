@@ -26,6 +26,9 @@ export function Intro() {
           From the field to <em>food service.</em>
         </h2>
         <p>{s.intro}</p>
+        <Link className="textlink" href="/global-trade">
+          How to source bagasse tableware from India <ArrowRight />
+        </Link>
       </div>
       <div className="collage">
         <img
@@ -361,10 +364,7 @@ export function CTA() {
           Contact Our Team
         </Link>
         {s.whatsapp && (
-          <a
-            className="textlink"
-            href={"https://wa.me/" + s.whatsapp}
-          >
+          <a className="textlink" href={"https://wa.me/" + s.whatsapp}>
             WhatsApp Enquiry
           </a>
         )}

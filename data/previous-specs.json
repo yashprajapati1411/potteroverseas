@@ -1,0 +1,210 @@
+{
+  "round-bowl-180-ml": {
+    "specs": {
+      "Weight": "5 g",
+      "Pieces per carton": "2000"
+    }
+  },
+  "10-round-plate": {
+    "specs": {
+      "Weight": "20 g",
+      "Pieces per carton": "500"
+    }
+  },
+  "10-3cp-round-plate": {
+    "specs": {
+      "Weight": "21 g",
+      "Pieces per carton": "1500"
+    }
+  },
+  "11-4cp-round-plate": {
+    "specs": {
+      "Weight": "25 g",
+      "Pieces per carton": "1500"
+    }
+  },
+  "clamshell-small": {
+    "specs": {
+      "Weight": "37 g",
+      "Pieces per carton": "2000"
+    }
+  },
+  "meal-tray-5-cp": {
+    "specs": {
+      "Weight": "30 g",
+      "Pieces per carton": "2000"
+    }
+  },
+  "meal-tray-6-cp": {
+    "specs": {
+      "Weight": "40 g",
+      "Pieces per carton": "2000"
+    }
+  },
+  "burger-box": {
+    "specs": {
+      "Weight": "21 g",
+      "Pieces per carton": "2000"
+    }
+  },
+  "7-round-plate": {
+    "specs": {
+      "Weight": "8 g",
+      "Pieces per carton": "1500"
+    }
+  },
+  "9-round-bagasse-plate": {
+    "specs": {
+      "Weight": "15 g",
+      "Pieces per carton": "500"
+    }
+  },
+  "12-4cp-round-plate-2": {
+    "specs": {
+      "Weight": null,
+      "Pieces per carton": "1500"
+    }
+  },
+  "clamshell-9x6": {
+    "specs": {
+      "Weight": "30 g",
+      "Pieces per carton": "2000"
+    }
+  },
+  "clamshell-8x8-3cp": {
+    "specs": {
+      "Weight": null,
+      "Pieces per carton": "2000"
+    }
+  },
+  "clamshell-9x9": {
+    "specs": {
+      "Weight": "42 g",
+      "Pieces per carton": "2000"
+    }
+  },
+  "clamshell-9x9-3cp": {
+    "specs": {
+      "Weight": "42 g",
+      "Pieces per carton": "2000"
+    }
+  },
+  "12-round-plate": {
+    "specs": {
+      "Weight": "27 g",
+      "Pieces per carton": "2000"
+    }
+  },
+  "7oz-200ml-single-wall-paper-cup-white-160-gsm": {
+    "name": "7 oz (200 ml) Single Wall Paper Cup (White 160 GSM)",
+    "description": "A 200 ml single wall paper cup with a 70 mm top diameter. Compare the rim diameter with your existing lid stock.",
+    "specs": {
+      "Top / base / height": "70 × 51 × 78 mm",
+      "Board GSM": null
+    }
+  },
+  "7oz-200ml-single-wall-paper-cup-25018-gsm": {
+    "name": "7 oz (200 ml) Single Wall Paper Cup (250+18 GSM)",
+    "description": "A 200 ml single wall paper cup with a 70 mm top diameter. Compare the rim diameter with your existing lid stock.",
+    "specs": {
+      "Top / base / height": "70 × 51 × 78 mm",
+      "Board GSM": null
+    }
+  },
+  "8oz-250ml-single-wall-paper-cup-white-25018-gsm": {
+    "name": "8 oz (250 ml) Single Wall Paper Cup (White 250+18 GSM)",
+    "description": "A 250 ml single wall paper cup with a 80 mm top diameter. Compare the rim diameter with your existing lid stock.",
+    "specs": {
+      "Top / base / height": "80 × 55 × 92 mm",
+      "Board GSM": null
+    }
+  },
+  "12oz-350ml-single-wall-paper-cup-white-25018-gsm": {
+    "name": "12 oz (350 ml) Single Wall Paper Cup (White 250+18 GSM)",
+    "description": "A 350 ml single wall paper cup with a 90 mm top diameter. Compare the rim diameter with your existing lid stock.",
+    "specs": {
+      "Top / base / height": "90 × 60 × 110 mm",
+      "Board GSM": null
+    }
+  },
+  "16oz-450ml-single-wall-paper-cup-white-20018-gsm": {
+    "name": "16 oz (450 ml) Single Wall Paper Cup (White 200+18 GSM)",
+    "description": "A 450 ml single wall paper cup with a 90 mm top diameter. Compare the rim diameter with your existing lid stock.",
+    "specs": {
+      "Top / base / height": "90 × 60 × 130 mm",
+      "Board GSM": null
+    }
+  },
+  "7oz-200ml-double-wall-paper-cup-195250-gsm": {
+    "name": "7 oz (200 ml) Double Wall Paper Cup (195+250 GSM)",
+    "description": "A 200 ml double wall paper cup with a 70 mm top diameter. Check the nested stack against your cup dispensers.",
+    "specs": {
+      "Top / base / height": "70 × 51 × 78 mm",
+      "Board GSM": null
+    }
+  },
+  "8oz-250ml-double-wall-paper-cup-280230-gsm": {
+    "name": "8 oz (250 ml) Double Wall Paper Cup (280+230 GSM)",
+    "description": "A 250 ml double wall paper cup with a 80 mm top diameter. Check the nested stack against your cup dispensers.",
+    "specs": {
+      "Top / base / height": "80 × 56 × 92 mm",
+      "Board GSM": null
+    }
+  },
+  "10oz-300ml-double-wall-paper-cup-280250-gsm": {
+    "name": "10 oz (300 ml) Double Wall Paper Cup (280+250 GSM)",
+    "description": "A 300 ml double wall paper cup with a 90 mm top diameter. Check the nested stack against your cup dispensers.",
+    "specs": {
+      "Top / base / height": "90 × 60 × 95 mm",
+      "Board GSM": null
+    }
+  },
+  "12oz-350ml-double-wall-paper-cup-280230-gsm": {
+    "name": "12 oz (350 ml) Double Wall Paper Cup (280+230 GSM)",
+    "description": "A 350 ml double wall paper cup with a 90 mm top diameter. Check the nested stack against your cup dispensers.",
+    "specs": {
+      "Top / base / height": "90 × 60 × 110 mm",
+      "Board GSM": null
+    }
+  },
+  "7oz-200ml-ripple-paper-cup-200240-gsm": {
+    "name": "7 oz (200 ml) Ripple Paper Cup (200+240 GSM)",
+    "description": "A 200 ml ripple paper cup with a 90 mm top diameter. Choose a board specification and check the grip with a filled sample.",
+    "specs": {
+      "Top / base / height": "90 × 60 × 95 mm",
+      "Board GSM": null
+    }
+  },
+  "8oz-250ml-ripple-paper-cup-brown-25018240-gsm": {
+    "name": "8 oz (250 ml) Ripple Paper Cup – Brown (250+18+240 GSM)",
+    "description": "A 250 ml ripple paper cup with a 80 mm top diameter. Choose a board specification and check the grip with a filled sample.",
+    "specs": {
+      "Top / base / height": "80 × 56 × 92 mm",
+      "Board GSM": null
+    }
+  },
+  "8oz-250ml-ripple-paper-cup-black-25018240-gsm": {
+    "name": "8 oz (250 ml) Ripple Paper Cup – Black (250+18+240 GSM)",
+    "description": "A 250 ml ripple paper cup with a 80 mm top diameter. Choose a board specification and check the grip with a filled sample.",
+    "specs": {
+      "Top / base / height": "80 × 56 × 92 mm",
+      "Board GSM": null
+    }
+  },
+  "10oz-300ml-ripple-paper-cup-230-250240-gsm": {
+    "name": "10 oz (300 ml) Ripple Paper Cup (230/250+240 GSM)",
+    "description": "A 300 ml ripple paper cup with a 76 mm top diameter. Choose a board specification and check the grip with a filled sample.",
+    "specs": {
+      "Top / base / height": "76 × 50 × 111 mm",
+      "Board GSM": null
+    }
+  },
+  "12oz-350ml-ripple-paper-cup-25018240-gsm": {
+    "name": "12 oz (350 ml) Ripple Paper Cup (250+18+240 GSM)",
+    "description": "A 350 ml ripple paper cup with a 90 mm top diameter. Choose a board specification and check the grip with a filled sample.",
+    "specs": {
+      "Top / base / height": "90 × 60 × 110 mm",
+      "Board GSM": null
+    }
+  }
+}

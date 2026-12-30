@@ -208,6 +208,7 @@ export default async function Page({ params, searchParams }: Props) {
       "@type": "Organization",
       "@id": origin + "/#business",
       name: s.brand,
+      description: descriptions["/"],
       telephone: s.phone
         ? s.phone
             .split(/[,/\n]+/)
@@ -339,6 +340,38 @@ export default async function Page({ params, searchParams }: Props) {
     ),
     "/global-trade": (
       <>
+        <section className="buyerAnswer wrap">
+          <div>
+            <h2>
+              Which disposable tableware should I order for a takeaway menu?
+            </h2>
+            <p>
+              Choose a hinged clamshell for a closed meal or a divided tray for
+              separate portions. For a main with two sides, compare the 8 × 8
+              and 9 × 9 three-compartment boxes. Test a packed meal after a
+              typical delivery before choosing a size.
+            </p>
+            <p>
+              For drinks, specify the cup capacity and lid diameter. For each
+              item, tell us the number of pieces or cartons and your destination
+              port so we can quote the shipment.
+            </p>
+          </div>
+          <div className="buyerLinks">
+            {data.categories
+              .filter((cat) =>
+                ["plates", "meal-trays", "clamshells", "paper-cups"].includes(
+                  cat.id,
+                ),
+              )
+              .map((cat) => (
+                <Link key={cat.id} href={"/category/" + cat.id}>
+                  {buyerGuide("", cat.id)?.heading ?? cat.name}
+                </Link>
+              ))}
+            <Link href="/samples">Request packaging samples</Link>
+          </div>
+        </section>
         <Trade />
         <CTA />
       </>
@@ -459,6 +492,15 @@ export default async function Page({ params, searchParams }: Props) {
       </div>
     ),
   };
+  const cups = c?.id === "paper-cups";
+  const comparison =
+    c &&
+    !noindex &&
+    (cups || ["plates", "meal-trays", "clamshells"].includes(c.id))
+      ? data.products
+          .filter((item) => inCollection(item, c.name, style))
+          .sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }))
+      : [];
   const help = answer && !noindex && (
     <section className="buyerAnswer wrap" aria-labelledby="buyer-question">
       <div>
@@ -510,6 +552,13 @@ export default async function Page({ params, searchParams }: Props) {
             </h1>
           )}
           {c && <p>{style?.text || c.description}</p>}
+          {route === "/global-trade" && (
+            <p>
+              Potter Overseas is a merchant exporter of sugarcane bagasse
+              tableware and paper cups based in Ahmedabad, Gujarat, India. We
+              supply importers, distributors and foodservice buyers.
+            </p>
+          )}
           {route === "/products" && (
             <p>
               Browse paper cups, bagasse plates, hinged boxes and meal trays
@@ -544,6 +593,67 @@ export default async function Page({ params, searchParams }: Props) {
         </article>
       ) : (
         pages[route]
+      )}
+      {comparison.length > 0 && (
+        <section className="wrap specGuide">
+          <h2>
+            {cups
+              ? "What board GSM and dimensions do I need for my paper cups?"
+              : "How many pieces come in a carton of " +
+                c?.name.toLowerCase() +
+                "?"}
+          </h2>
+          <p>
+            {cups
+              ? "Match the top diameter to your lid and check the base and height against your dispenser. GSM means grams per square metre. For two layers, the first number is the inner board and the second is the outer wrap."
+              : "Carton quantities vary by size and design. Divide the number of pieces you need by the carton count below and round up to the next full carton."}
+          </p>
+          <div
+            role="region"
+            aria-label="Compare product specifications"
+            tabIndex={0}
+          >
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Product</th>
+                  <th scope="col">{cups ? "Board GSM" : "Weight per piece"}</th>
+                  <th scope="col">
+                    {cups ? "Top × base × height" : "Dimensions"}
+                  </th>
+                  <th scope="col">Pieces per carton</th>
+                </tr>
+              </thead>
+              <tbody>
+                {comparison.map((item) => (
+                  <tr key={item.id}>
+                    <th scope="row">
+                      <Link href={"/products/" + item.id}>{item.name}</Link>
+                    </th>
+                    {[
+                      cups ? "Board GSM" : "Weight",
+                      cups ? "Top / base / height" : "Dimensions",
+                      "Pieces per carton",
+                    ].map((key) => (
+                      <td key={key}>
+                        {item.specs[key] ||
+                          (key === "Board GSM"
+                            ? item.name.match(/([0-9+]+) GSM/)?.[1]
+                            : undefined) ||
+                          "Enquire"}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p>
+            <Link href="/global-trade">
+              Planning an export order from India?
+            </Link>
+          </p>
+        </section>
       )}
       {!p && help}
     </>

@@ -2,12 +2,16 @@ import type { Product, Site } from "./schema";
 import type { CupStyle } from "./cups";
 
 export const pageTitles: Record<string, string> = {
-  "/": "Paper Cups & Bagasse Tableware from India",
-  "/about": "Food Packaging Exporter in Ahmedabad, India",
-  "/products": "Wholesale Food Packaging & Tableware",
+  "/": "Bagasse Tableware & Paper Cup Exporter from India",
+  "/about": "Tableware Exporter in Ahmedabad, Gujarat",
+  "/products": "Disposable Tableware Supplier in India",
+  "/category/clamshells": "Bagasse Clamshell Box Supplier & Exporter in India",
+  "/category/paper-cups": "Paper Cup Exporter from India",
+  "/category/plates": "Sugarcane Bagasse Plates Supplier in India",
+  "/category/meal-trays": "Bagasse Meal Trays for Bulk Supply from India",
   "/sustainability": "Sugarcane Bagasse Packaging & Disposal",
   "/quality": "Food Packaging Samples & Quality Documents",
-  "/global-trade": "Bulk Food Packaging Exports from India",
+  "/global-trade": "Bagasse Tableware Exporter in Ahmedabad, Gujarat",
   "/industries": "Foodservice Packaging by Industry",
   "/contact": "Contact Our Packaging Team in Ahmedabad",
   "/quote": "Request a Bulk Packaging Quote",
@@ -36,7 +40,7 @@ function guide(
 }
 const guides: Record<string, Guide> = {
   plates: guide(
-    "Sugarcane Bagasse Plates",
+    "Wholesale Sugarcane Bagasse Plates",
     "Which bagasse plate should I choose for a catered meal?",
     "Use a plain round plate for a single serving, an oval plate for longer portions or a divided plate to keep sides separate. Compare the three- and four-compartment options with a filled sample.",
     "/category/meal-trays",
@@ -72,13 +76,13 @@ const guides: Record<string, Guide> = {
     "/resources/sample-checklist",
   ),
   clamshells: guide(
-    "Bagasse Clamshell Boxes",
-    "What sizes of three-compartment bagasse clamshells are available?",
+    "Bagasse Clamshell Boxes for Takeaway",
+    "Which bagasse clamshell boxes have three compartments?",
     "The 8 × 8 and 9 × 9 hinged boxes each come in a three-compartment version. Choose the divided base for a main dish with two sides or the plain base for one larger portion.",
     "/category/meal-trays",
   ),
   "paper-cups": guide(
-    "Wholesale Paper Cups",
+    "Wholesale Paper Cups from India",
     "What is the difference between single wall, double wall and ripple wall paper cups?",
     "Single wall cups use one paper layer, double wall cups add a second layer, and ripple wall cups have a textured outer wrap. Compare rim diameters as well as capacity when choosing lids.",
     "/category/paper-cups?style=double-wall",
@@ -114,7 +118,7 @@ const guides: Record<string, Guide> = {
     "/category/paper-cups",
   ),
   "/products": guide(
-    "Wholesale Food Packaging",
+    "Disposable Tableware & Food Packaging",
     "How do I compare packaging for a bulk order?",
     "Select up to three products to compare dimensions, materials and carton counts. Add the sizes you need to one enquiry and enter the quantity for each item.",
     "/resources/plan-a-shipment",
@@ -126,7 +130,7 @@ const guides: Record<string, Guide> = {
     "/global-trade",
   ),
   "/global-trade": guide(
-    "Food Packaging Exports from India",
+    "Bagasse Tableware Exports from Ahmedabad, Gujarat",
     "What details are needed for an export quotation?",
     "Send the product, quantity, destination country and named port or delivery city. Include the preferred trade term, target date and documentation requirements so the team can check the route and freight.",
     "/resources/plan-a-shipment",
@@ -217,7 +221,7 @@ export function productName(p: Product) {
 export function productTitle(p: Product) {
   return productName(p)
     .replace(/ \(\d+ ml\)(?=.*Paper Cup)/, "")
-    .replace(/ \(White (\d)/, " ($1")
+
     .replace(/(\(RGP\d+\)) – A .+$/, "$1")
     .replace(
       "Cutlery Kit Pouch (includes paper spoon, fork, knife & tissue)",
@@ -255,7 +259,7 @@ export function productAnswer(p: Product) {
         quantity(pack) +
         "."
       : pack
-        ? " Each pack contains " + quantity(pack) + " pieces."
+        ? " Confirm the inner pack size before ordering."
         : "";
   return {
     question: "How is the " + productTitle(p) + " packed for bulk orders?",

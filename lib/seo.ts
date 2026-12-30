@@ -18,7 +18,7 @@ export const descriptions: Record<string, string> = {
     "Review the conditions for using the Potter Overseas catalogue, requesting samples and confirming specifications and wholesale orders.",
   "/sitemap":
     "Find every Potter Overseas packaging collection, product specification, buying guide and enquiry form in one place.",
-  "/": "Source paper cups, bagasse plates, bowls and takeaway boxes from Potter Overseas in Ahmedabad, India. Request samples or a bulk quote for domestic or export orders.",
+  "/": "Potter Overseas exports sugarcane bagasse tableware and paper cups from Ahmedabad, Gujarat, India. Compare carton sizes and request samples or a bulk quote.",
   "/about":
     "Meet Potter Overseas, an Ahmedabad merchant exporter connecting foodservice buyers with paper cups and moulded sugarcane tableware from India.",
   "/products":
@@ -28,9 +28,17 @@ export const descriptions: Record<string, string> = {
   "/contact":
     "Contact Potter Overseas in Ahmedabad, Gujarat, for paper cup and tableware samples, wholesale pricing and export enquiries.",
   "/global-trade":
-    "Plan domestic supply in India or an international packaging order. Discuss freight, quantities, delivery destinations and export documentation.",
+    "Source bagasse plates, meal trays and clamshell boxes from Ahmedabad, Gujarat. Check export packing, sample requirements and what to send for a freight quote.",
   "/sustainability":
     "See how sugarcane fibre becomes bagasse plates. Learn which materials, coatings and local disposal options to consider for food packaging.",
+  "/category/paper-cups":
+    "Compare single wall, double wall and ripple paper cups from India by capacity, board GSM, rim diameter and height. Request samples for lid testing.",
+  "/category/clamshells":
+    "Buy bagasse clamshell boxes in bulk from India. Compare plain and three-compartment takeaway boxes by size, piece weight and carton quantity.",
+  "/category/plates":
+    "Compare round, oval and compartment sugarcane bagasse plates for catering. Check weight and pieces per carton before requesting export pricing from India.",
+  "/category/meal-trays":
+    "Choose compartment bagasse meal trays for school meals, catering or takeaway. Check tray dimensions, packing and lid options for bulk orders from India.",
   "/quality":
     "Check sample requirements, packaging specifications and documentation with Potter Overseas before confirming a bulk order.",
   "/samples":

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import { database, query, saveProducts, site, tables } from "@/lib/db";
+import { currentName, database, query, saveProducts, site, tables } from "@/lib/db";
 import {
   login,
   logout,
@@ -242,6 +242,7 @@ export async function POST(req: Request, { params }: Params) {
               : !item.variant)
           )
             throw Error("Invalid product");
+          p.name = currentName(item.id, p.name);
           await q(
             "insert into enquiry_items(ref,product,name,variant,quantity,unit,custom,sample) values($1,$2,$3,$4,$5,$6,$7,$8)",
             [

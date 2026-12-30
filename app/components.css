@@ -882,3 +882,34 @@ label :is(input, textarea, select) {
   letter-spacing: normal;
   margin: 0;
 }
+
+.specGuide {
+  padding-block: clamp(36px, 4vw, 80px);
+}
+.specGuide h2 {
+  font-size: clamp(26px, 2.4vw, 48px);
+  max-width: 42ch;
+}
+.specGuide p {
+  max-width: 76ch;
+}
+.specGuide div {
+  overflow-x: auto;
+}
+.specGuide table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: clamp(14px, 1vw, 18px);
+  font-variant-numeric: tabular-nums;
+}
+.specGuide :is(td, th) {
+  padding: 0.85em 1em 0.85em 0;
+  border-bottom: 1px solid var(--line);
+  min-width: 8em;
+}
+.specGuide a {
+  color: var(--olive);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

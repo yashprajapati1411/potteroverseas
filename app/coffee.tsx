@@ -88,7 +88,7 @@ export function Coffee() {
       </div>
       <div className="roastCopy" aria-live="polite">
         <h1 className="roastTag">
-          {s.banner || "Paper cups & bagasse tableware"}
+          {s.banner || "Bagasse tableware & paper cup exporter"}
         </h1>
         <div className="roastHeadline">
           {second ? (
@@ -111,7 +111,7 @@ export function Coffee() {
           {second
             ? "Explore moulded plates, bowls and takeaway boxes for your menu."
             : s.subheading.startsWith("Connecting international markets")
-              ? "Potter Overseas supplies foodservice packaging in bulk from Ahmedabad, India."
+              ? "Potter Overseas exports sugarcane plates, bowls, clamshell boxes and paper cups from Ahmedabad, Gujarat, India."
               : s.subheading}
         </p>
         <Link
